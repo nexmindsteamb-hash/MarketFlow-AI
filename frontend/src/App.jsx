@@ -18,7 +18,6 @@ import Settings from "./Pages/dashboard/Settings";
 import DashboardLayout from "./layouts/DashboardLayout";
 
 export default function App() {
-
   useEffect(() => {
     axios
       .get("http://localhost:5000/")
@@ -64,35 +63,3 @@ export default function App() {
     </BrowserRouter>
   );
 }
-
-
-// import { useEffect, useState } from "react";
-// import { checkBackendHealth } from "./services/api";
-
-// function App() {
-//   const [backendStatus, setBackendStatus] = useState("Checking...");
-
-//   useEffect(() => {
-//     checkBackendHealth()
-//       .then((data) => {
-//         setBackendStatus(data.message);
-//       })
-//       .catch(() => {
-//         setBackendStatus("Backend connection failed");
-//       });
-//   }, []);
-
-//   return (
-//     <div className="min-h-screen flex flex-col items-center justify-center">
-//       <h1 className="text-3xl font-bold">
-//         MarketFlow AI
-//       </h1>
-
-//       <p className="mt-4">
-//         Backend Status: {backendStatus}
-//       </p>
-//     </div>
-//   );
-// }
-
-// export default App;
