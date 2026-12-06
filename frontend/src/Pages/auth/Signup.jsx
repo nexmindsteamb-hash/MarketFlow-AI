@@ -1,6 +1,7 @@
 import { useState } from "react";
 import AuthLayout from "../../components/auth/AuthLayout";
 import AuthInput from "../../components/auth/AuthInput";
+import { registerUser } from "../../services/authService";
 
 export default function Signup() {
   const [loading, setLoading] = useState(false);
@@ -11,7 +12,7 @@ export default function Signup() {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   const [formData, setFormData] = useState({
-    fullName: "",
+    name: "",
     email: "",
     password: "",
     confirmPassword: "",
@@ -39,10 +40,10 @@ export default function Signup() {
     const newErrors = {};
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-    if (!formData.fullName.trim()) {
-      newErrors.fullName = "Full name is required";
-    } else if (formData.fullName.trim().length < 2) {
-      newErrors.fullName = "Name must contain at least 2 characters";
+    if (!formData.name.trim()) {
+      newErrors.name = "name is required";
+    } else if (formData.name.trim().length < 2) {
+      newErrors.name = "Name must contain at least 2 characters";
     }
 
     if (!formData.email.trim()) {
@@ -68,28 +69,34 @@ export default function Signup() {
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleSignup = async (e) => {
-    e.preventDefault();
 
-    setSuccess("");
+const handleSignup = async (e) => {
+  e.preventDefault();
+  setSuccess("");
 
-    if (!validateForm()) return;
+  if (!validateForm()) return;
 
-    try {
-      setLoading(true);
+  try {
+    setLoading(true);
+    setErrors({});
 
-      // Temporary frontend-only signup
-      console.log("Signup successful!");
+    const data = await registerUser(formData);
 
-      setErrors({});
-      setSuccess("Signup successful! Backend integration is pending.");
+    setSuccess(data.message || "Registration successful!");
 
-    } catch (error) {
-      console.error("Signup error:", error);
-    } finally {
-      setLoading(false);
-    }
-  };
+    console.log("Registered user:", data.user);
+  }
+  catch (error) {
+    console.error("Signup error:", error.message);
+    setErrors({
+      api: error.message,
+    });
+  } 
+  finally {
+    setLoading(false);
+  }
+};
+
   return (
     <AuthLayout
       title="Create an account"
@@ -106,11 +113,11 @@ export default function Signup() {
         {/* Full Name */}
         <AuthInput
           label="Full Name"
-          name="fullName"
+          name="name"
           placeholder="Enter your full name"
-          value={formData.fullName}
+          value={formData.name}
           onChange={handleChange}
-          error={errors.fullName}
+          error={errors.name}
         />
 
         {/* Email */}
@@ -190,16 +197,26 @@ export default function Signup() {
 
         {/* API Error */}
         {errors.api && (
-          <p className="text-sm text-red-400">
-            {errors.api}
-          </p>
+          <div
+            role="alert"
+            className="rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3"
+          >
+            <p className="text-sm text-red-400">
+              {errors.api}
+            </p>
+          </div>
         )}
 
         {/* Success Message */}
         {success && (
-          <p className="text-sm text-green-400">
-            {success}
-          </p>
+          <div
+            role="status"
+            className="rounded-lg border border-green-500/30 bg-green-500/10 px-4 py-3"
+          >
+            <p className="text-sm text-green-400">
+              {success}
+            </p>
+          </div>
         )}
 
         {/* Submit Button */}

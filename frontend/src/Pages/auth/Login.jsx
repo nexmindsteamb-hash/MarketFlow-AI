@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import AuthLayout from "../../components/auth/AuthLayout";
 import AuthInput from "../../components/auth/AuthInput";
+import { loginUser } from "../../services/authService";
 
 export default function Login() {
   const navigate = useNavigate();
@@ -13,6 +14,7 @@ export default function Login() {
 
   const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState({});
+  const [loading, setLoading] = useState(false);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -48,17 +50,38 @@ export default function Login() {
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
+const handleSubmit = async (e) => {
+  e.preventDefault();
 
-    if (!validateForm()) {
-      return;
-    }
-    console.log("Login form validation successful");
+  if (!validateForm()) {
+    return;
+  }
+
+  try {
+    setLoading(true);
+    setErrors({});
+
+    const data = await loginUser(formData);
+
+    // Store the authentication token
+    localStorage.setItem("token", data.token);
+
+    console.log("Login successful:", data.user);
 
     // Redirect to Dashboard
     navigate("/dashboard");
-  };
+
+  } catch (error) {
+    console.error("Login error:", error.message);
+
+    setErrors({
+      api: error.message || "Unable to login. Please try again.",
+    });
+
+  } finally {
+    setLoading(false);
+  }
+};
 
   return (
     <AuthLayout
@@ -116,12 +139,24 @@ export default function Login() {
           />
         </div>
 
+        {/* API Error */}
+        {errors.api && (
+          <div
+            role="alert"
+            className="rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3"
+          >
+            <p className="text-sm text-red-400">
+              {errors.api}
+            </p>
+          </div>
+        )}
+
         {/* Submit */}
         <button
           type="submit"
           className="w-full rounded-xl bg-white px-5 py-3.5 text-sm font-bold hover:scale-101 transition transition-duration-400 text-black transition duration-200 hover:bg-[#E5E7EB]"
         >
-          Sign in
+          {loading ? "Signing in..." : "Sign in"}
         </button>
       </form>
     </AuthLayout>

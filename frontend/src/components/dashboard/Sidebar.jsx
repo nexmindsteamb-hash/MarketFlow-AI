@@ -1,4 +1,7 @@
 import { NavLink, useNavigate } from "react-router-dom";
+import { useState, useEffect } from "react";
+import { getCurrentUser, logoutUser } from "../../services/authService";
+
 
 import {
   LayoutDashboard,
@@ -95,10 +98,47 @@ const badgeStyles = {
 
 export default function Sidebar() {
   const navigate = useNavigate();
+  const [user, setUser] = useState(null);
+  const [loadingUser, setLoadingUser] = useState(true);
 
-  const handleSignOut = () => {
-    // Temporary navigation until backend authentication is integrated.
-    navigate("/login");
+  useEffect(() => {
+    const fetchUser = async() => {
+      try{
+        const data = await getCurrentUser();
+        setUser(data.user);
+      }
+      catch (error) {
+        console.error("Unable to fetch user:", error.message);
+      } finally {
+        setLoadingUser(false);
+      }
+    }
+    fetchUser();
+  }, []);
+
+  const userName = user?.name || "User";
+
+  const userInitials = userName
+  .split(" ")
+  .filter(Boolean)
+  .map((part) => part[0])
+  .join("")
+  .slice(0, 2)
+  .toUpperCase();
+
+  const handleSignOut = async () => {
+    try {
+      await logoutUser();
+    } catch (error) {
+      console.error("Logout API error:", error.message);
+    } finally {
+      // Clear authentication token
+      alert("User Logged out");
+      localStorage.removeItem("token");
+
+      // Redirect to login
+      navigate("/login", { replace: true });
+    }
   };
 
   return (
@@ -197,16 +237,15 @@ export default function Sidebar() {
 
       {/* User Profile */}
       <div className="shrink-0 border-t border-[#252B3A] p-4">
-
         <div className="flex items-center gap-3 rounded-xl border border-[#252B3A] bg-[#111722] p-2.5">
 
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#47536B] bg-white text-xs font-bold text-black">
-            RK
+            {loadingUser ? "..." : userInitials}
           </div>
 
           <div className="min-w-0 flex-1">
             <p className="truncate text-[13px] font-semibold text-white">
-              Roshani Khan
+               {loadingUser ? "Loading..." : userName}
             </p>
 
             {/* <p className="mt-0.5 text-[11px] text-[#8491A8]">
@@ -228,7 +267,7 @@ export default function Sidebar() {
         <button
           type="button"
           onClick={handleSignOut}
-          className="mt-2 flex w-full items-center justify-center gap-2 rounded-lg py-1 text-xs font-medium text-[#9AA6BA] transition hover:bg-[#171D29] hover:text-white"
+          className="mt-2 flex w-full items-center justify-center gap-2 rounded-lg py-1 text-xs font-medium text-[#9AA6BA] transition hover:bg-red-500/10 hover:text-red-400"
         >
           <LogOut size={15} />
           Sign out
