@@ -14,6 +14,8 @@ import SocialAccounts from "./Pages/dashboard/SocialAccounts";
 import Calendar from "./Pages/dashboard/Calendar";
 import Analytics from "./Pages/dashboard/Analytics";
 import Settings from "./Pages/dashboard/Settings";
+import CreateCampaign from "./Pages/dashboard/createCampaign";
+import CampaignDetails from "./Pages/dashboard/CampaignDetails";
 
 import DashboardLayout from "./layouts/DashboardLayout";
 
@@ -51,6 +53,8 @@ export default function App() {
           <Route path="calendar" element={<Calendar />} />
           <Route path="analytics" element={<Analytics />} />
           <Route path="settings" element={<Settings />} />
+          <Route path="campaigns/create" element={<CreateCampaign />} />
+          <Route path="campaigns/:campaignId" element={<CampaignDetails />} />
 
           <Route path="*" element={<Navigate to="/dashboard" replace />} />
 
