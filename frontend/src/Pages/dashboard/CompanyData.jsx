@@ -1,0 +1,330 @@
+import { useEffect, useState } from "react";
+import {
+  RefreshCw,
+  ExternalLink,
+  Building2,
+  FileText,
+  BriefcaseBusiness,
+  FolderKanban,
+  Newspaper,
+  Layers,
+} from "lucide-react";
+
+import { getCompanyContents } from "../../services/companyContentService";
+
+export default function CompanyData() {
+  const [contents, setContents] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [activeFilter, setActiveFilter] = useState("all");
+
+  // Content filters
+  const filters = [
+    { label: "All", value: "all"},
+    { label: "Profile", value: "profile"},
+    { label: "Service", value: "service"},
+    { label: "Project", value: "project"},
+    { label: "Blog", value: "blog"},
+    { label: "Other", value: "other"},
+  ];
+
+  // Fetch company content from backend
+  const fetchCompanyContents = async () => {
+    try {
+      setLoading(true);
+      setError("");
+
+      const data = await getCompanyContents();
+      setContents(data);
+    } catch (err) {
+      setError(err.message || "Failed to load company data.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchCompanyContents();
+  }, []);
+
+  // Filter content based on selected category
+  const filteredContents = contents.filter((item) => {
+    if (activeFilter === "all") {
+      return true;
+    }
+
+    if (activeFilter === "other") {
+      return !["profile", "service", "project", "blog"].includes(
+        item.type?.toLowerCase()
+      );
+    }
+
+    return item.type?.toLowerCase() === activeFilter;
+  });
+
+  // Count records for each category
+  const getFilterCount = (filterValue) => {
+    if (filterValue === "all") {
+      return contents.length;
+    }
+
+    if (filterValue === "other") {
+      return contents.filter(
+        (item) =>
+          !["profile", "service", "project", "blog"].includes(
+            item.type?.toLowerCase()
+          )
+      ).length;
+    }
+
+    return contents.filter(
+      (item) => item.type?.toLowerCase() === filterValue
+    ).length;
+  };
+
+  // Content Card
+  const ContentCard = ({ item }) => (
+    <div className="rounded-xl border border-[#252B3A] bg-[#111722] p-5 transition hover:border-white/30">
+
+      {/* Card Header */}
+      <div className="flex items-start justify-between gap-4">
+        <div className="min-w-0">
+          <h3 className="text-base font-semibold text-white">
+            {item.title}
+          </h3>
+
+          <span className="mt-2 inline-block rounded-md bg-[#1B2637] px-2.5 py-1 text-xs capitalize text-[#A2AEC2]">
+            {item.type || "other"}
+          </span>
+        </div>
+
+        {/* Approval Status */}
+        <span
+          className={`shrink-0 rounded-full px-3 py-1 text-xs font-medium capitalize ${
+            item.status === "approved"
+              ? "bg-emerald-500/10 text-emerald-400"
+              : item.status === "pending"
+              ? "bg-amber-500/10 text-amber-400"
+              : "bg-red-500/10 text-red-400"
+          }`}
+        >
+          {item.status || "unknown"}
+        </span>
+      </div>
+
+      {/* Content Description */}
+      <p className="mt-4 text-sm leading-6 text-[#A2AEC2]">
+        {item.text}
+      </p>
+
+      {/* Card Footer */}
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[#252B3A] pt-4">
+        <div>
+          <p className="text-xs text-[#71809A]">
+            Source
+          </p>
+
+          <p className="mt-1 text-sm text-[#A2AEC2]">
+            {item.sourceName || "Unknown source"}
+          </p>
+        </div>
+
+        {item.sourceUrl && (
+          <a
+            href={item.sourceUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center gap-1.5 text-xs font-medium text-blue-400 transition hover:text-blue-300"
+          >
+            View Source
+            <ExternalLink size={13} />
+          </a>
+        )}
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="text-white">
+
+      {/* Page Header */}
+      <div className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+        <div>
+          <h1 className="text-2xl font-bold">
+            Company Data Management
+          </h1>
+
+          <p className="mt-2 text-sm text-[#8491A8]">
+            Approved information extracted from thenextminds.in
+            used as ground truth for Gemini AI content.
+          </p>
+        </div>
+
+        <button
+          onClick={fetchCompanyContents}
+          disabled={loading}
+          className="flex items-center justify-center gap-2 rounded-lg border border-[#252B3A] bg-[#111722] px-4 py-2.5 text-sm font-medium text-white transition hover:bg-[#1B2637] disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          <RefreshCw
+            size={16}
+            className={loading ? "animate-spin" : ""}
+          />
+          Refresh
+        </button>
+      </div>
+
+      {/* Statistics */}
+      {!loading && !error && contents.length > 0 && (
+        <div className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-3">
+
+          <div className="rounded-xl border border-[#252B3A] bg-[#111722] p-5">
+            <p className="text-sm text-[#8491A8]">
+              Total Records
+            </p>
+            <h3 className="mt-2 text-2xl font-bold">
+              {contents.length}
+            </h3>
+          </div>
+
+          <div className="rounded-xl border border-[#252B3A] bg-[#111722] p-5">
+            <p className="text-sm text-[#8491A8]">
+              Approved
+            </p>
+            <h3 className="mt-2 text-2xl font-bold text-emerald-400">
+              {contents.filter(
+                (item) => item.status === "approved"
+              ).length}
+            </h3>
+          </div>
+
+          <div className="rounded-xl border border-[#252B3A] bg-[#111722] p-5">
+            <p className="text-sm text-[#8491A8]">
+              Pending Approval
+            </p>
+            <h3 className="mt-2 text-2xl font-bold text-amber-400">
+              {contents.filter(
+                (item) => item.status === "pending"
+              ).length}
+            </h3>
+          </div>
+
+        </div>
+      )}
+
+      {/* Category Filters */}
+      <div className="mb-6 flex flex-wrap gap-2">
+        {filters.map((filter) => {
+          const Icon = filter.icon;
+          const isActive = activeFilter === filter.value;
+
+          return (
+            <button
+              key={filter.value}
+              onClick={() => setActiveFilter(filter.value)}
+              className={`flex items-center justify-between gap-2 rounded-lg px-4 py-2 text-sm font-medium transition ${
+                isActive
+                  ? "bg-white text-[#0C0F17]"
+                  : "border border-[#252B3A] bg-[#111722] text-[#8491A8] hover:border-[#47536B] hover:text-white"
+              }`}
+            >
+              {/* <Icon size={16} /> */}
+              {filter.label}
+              <span className="">({getFilterCount(filter.value)})</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Loading State */}
+      {loading && (
+        <div className="flex min-h-60 flex-col items-center justify-center gap-3">
+          <RefreshCw
+            size={28}
+            className="animate-spin text-blue-400"
+          />
+
+          <p className="text-sm text-[#8491A8]">
+            Fetching company data...
+          </p>
+        </div>
+      )}
+
+      {/* Error State */}
+      {!loading && error && (
+        <div className="rounded-xl border border-red-500/20 bg-red-500/5 p-6 text-center">
+          <p className="text-sm text-red-400">
+            {error}
+          </p>
+
+          <button
+            onClick={fetchCompanyContents}
+            className="mt-4 rounded-lg bg-red-500/10 px-4 py-2 text-sm text-red-400 transition hover:bg-red-500/20"
+          >
+            Try Again
+          </button>
+        </div>
+      )}
+
+      {/* Empty State - No Backend Records */}
+      {!loading && !error && contents.length === 0 && (
+        <div className="rounded-xl border border-[#252B3A] bg-[#111722] p-10 text-center">
+          <Building2
+            size={32}
+            className="mx-auto text-[#71809A]"
+          />
+
+          <h3 className="mt-4 font-semibold text-white">
+            No company data found
+          </h3>
+
+          <p className="mt-2 text-sm text-[#8491A8]">
+            Company information will appear here once it is added.
+          </p>
+        </div>
+      )}
+
+      {/* Filtered Content */}
+      {!loading && !error && contents.length > 0 && (
+        <>
+          <div className="mb-4 flex items-center justify-between">
+            <h2 className="text-base font-semibold text-white">
+              {filters.find(
+                (filter) => filter.value === activeFilter
+              )?.label} Content
+            </h2>
+
+            <p className="text-xs text-[#8491A8]">
+              {filteredContents.length} records found
+            </p>
+          </div>
+
+          {filteredContents.length > 0 ? (
+            <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+              {filteredContents.map((item) => (
+                <ContentCard
+                  key={item._id}
+                  item={item}
+                />
+              ))}
+            </div>
+          ) : (
+            <div className="rounded-xl border border-[#252B3A] bg-[#111722] p-10 text-center">
+              <FileText
+                size={32}
+                className="mx-auto text-[#71809A]"
+              />
+
+              <h3 className="mt-4 font-semibold text-white">
+                No {activeFilter} content found
+              </h3>
+
+              <p className="mt-2 text-sm text-[#8491A8]">
+                There is no content available in this category yet.
+              </p>
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
