@@ -1,19 +1,19 @@
-
 const express = require("express");
 const cors = require("cors");
 require("dotenv").config();
+
 const { connectDB } = require("./config/db");
 
 const authRoutes = require("./routes/authRoutes");
 const postRoutes = require("./routes/postRoutes");
 const campaignRoutes = require("./routes/campaignRoutes");
 const companyContentRoutes = require("./routes/companyContentRoutes");
+const aiRoutes = require("./routes/aiRoutes");
 
 const app = express();
 
 app.use(cors());
 app.use(express.json());
-
 
 // Basic routes
 app.get("/", (req, res) => {
@@ -30,11 +30,12 @@ app.get("/api/health", (req, res) => {
   });
 });
 
-// Authentication routes
+// API routes
 app.use("/api/auth", authRoutes);
 app.use("/api/posts", postRoutes);
 app.use("/api/campaigns", campaignRoutes);
 app.use("/api/company-content", companyContentRoutes);
+app.use("/api/ai", aiRoutes);
 
 const PORT = process.env.PORT || 5000;
 
@@ -42,7 +43,7 @@ async function start() {
   await connectDB();
 
   app.listen(PORT, () => {
-    console.log(`MarketFlowAI server running on port ${PORT}`);
+    console.log(`MarketFlowAI Backend running on port ${PORT}`);
   });
 }
 
