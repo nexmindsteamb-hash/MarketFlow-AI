@@ -4,11 +4,18 @@ const cors = require("cors");
 require("dotenv").config();
 const { connectDB } = require("./config/db");
 
+const authRoutes = require("./routes/authRoutes");
+const postRoutes = require("./routes/postRoutes");
+const campaignRoutes = require("./routes/campaignRoutes");
+const companyContentRoutes = require("./routes/companyContentRoutes");
+
 const app = express();
 
 app.use(cors());
 app.use(express.json());
 
+
+// Basic routes
 app.get("/", (req, res) => {
   res.json({
     success: true,
@@ -23,14 +30,17 @@ app.get("/api/health", (req, res) => {
   });
 });
 
+// Authentication routes
+app.use("/api/auth", authRoutes);
+app.use("/api/posts", postRoutes);
+app.use("/api/campaigns", campaignRoutes);
+app.use("/api/company-content", companyContentRoutes);
+
 const PORT = process.env.PORT || 5000;
 
 async function start() {
-  if (process.env.MONGO_URI) {
-    await connectDB();
-  } else {
-    console.warn("MONGO_URI is not set: starting without a database.");
-  }
+  await connectDB();
+
   app.listen(PORT, () => {
     console.log(`MarketFlowAI server running on port ${PORT}`);
   });
@@ -40,3 +50,4 @@ start().catch((err) => {
   console.error("Failed to start server:", err.message);
   process.exit(1);
 });
+
