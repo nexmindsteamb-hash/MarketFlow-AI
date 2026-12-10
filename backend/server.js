@@ -1,3 +1,4 @@
+
 const express = require("express");
 const cors = require("cors");
 require("dotenv").config();
@@ -9,6 +10,7 @@ const postRoutes = require("./routes/postRoutes");
 const campaignRoutes = require("./routes/campaignRoutes");
 const companyContentRoutes = require("./routes/companyContentRoutes");
 const aiRoutes = require("./routes/aiRoutes");
+const socialRoutes = require("./routes/socialRoutes");
 
 const app = express();
 
@@ -36,6 +38,7 @@ app.use("/api/posts", postRoutes);
 app.use("/api/campaigns", campaignRoutes);
 app.use("/api/company-content", companyContentRoutes);
 app.use("/api/ai", aiRoutes);
+app.use("/api/social", socialRoutes);
 
 const PORT = process.env.PORT || 5000;
 
@@ -51,4 +54,3 @@ start().catch((err) => {
   console.error("Failed to start server:", err.message);
   process.exit(1);
 });
-
