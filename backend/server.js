@@ -8,6 +8,7 @@ const authRoutes = require("./routes/authRoutes");
 const postRoutes = require("./routes/postRoutes");
 const campaignRoutes = require("./routes/campaignRoutes");
 const companyContentRoutes = require("./routes/companyContentRoutes");
+const socialAccountRoutes = require("./routes/socialAccountRoutes");
 
 const app = express();
 
@@ -35,6 +36,7 @@ app.use("/api/auth", authRoutes);
 app.use("/api/posts", postRoutes);
 app.use("/api/campaigns", campaignRoutes);
 app.use("/api/company-content", companyContentRoutes);
+app.use("/api/social-accounts", socialAccountRoutes);
 
 const PORT = process.env.PORT || 5000;
 
