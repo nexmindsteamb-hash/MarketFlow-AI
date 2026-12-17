@@ -9,6 +9,9 @@ const postRoutes = require("./routes/postRoutes");
 const campaignRoutes = require("./routes/campaignRoutes");
 const companyContentRoutes = require("./routes/companyContentRoutes");
 const socialAccountRoutes = require("./routes/socialAccountRoutes");
+const publishingRoutes = require("./routes/publishingRoutes"); 
+const analyticsRoutes = require("./routes/analyticsRoutes");
+const { startPostScheduler } = require("./services/postScheduler");
 
 const app = express();
 
@@ -37,11 +40,14 @@ app.use("/api/posts", postRoutes);
 app.use("/api/campaigns", campaignRoutes);
 app.use("/api/company-content", companyContentRoutes);
 app.use("/api/social-accounts", socialAccountRoutes);
+app.use("/api/posts", publishingRoutes); 
+app.use("/api/analytics", analyticsRoutes);
 
 const PORT = process.env.PORT || 5000;
 
 async function start() {
-  await connectDB();
+  await connectDB(); 
+  startPostScheduler();
 
   app.listen(PORT, () => {
     console.log(`MarketFlowAI server running on port ${PORT}`);
