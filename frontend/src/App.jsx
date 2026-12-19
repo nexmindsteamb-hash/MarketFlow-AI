@@ -16,6 +16,8 @@ import Analytics from "./Pages/dashboard/Analytics";
 import Settings from "./Pages/dashboard/Settings";
 import CreateCampaign from "./Pages/dashboard/createCampaign";
 import CampaignDetails from "./Pages/dashboard/CampaignDetails";
+import EditCampaign from "./Pages/dashboard/EditCampaign";
+import Profile from "./Pages/dashboard/Profile";
 
 import DashboardLayout from "./layouts/DashboardLayout";
 
@@ -55,7 +57,8 @@ export default function App() {
           <Route path="settings" element={<Settings />} />
           <Route path="campaigns/create" element={<CreateCampaign />} />
           <Route path="campaigns/:campaignId" element={<CampaignDetails />} />
-
+          <Route path="campaigns/:campaignId/edit" element={<EditCampaign />} />
+          <Route path="profile" element={<Profile />} />
           <Route path="*" element={<Navigate to="/dashboard" replace />} />
 
         </Route>

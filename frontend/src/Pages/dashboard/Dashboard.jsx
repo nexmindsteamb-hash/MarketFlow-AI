@@ -101,7 +101,7 @@ export default function Dashboard() {
   };
 
   return (
-    <div className="text-white">
+    <div>
 
       {/* Performance Overview */}
       <section className="mb-8">

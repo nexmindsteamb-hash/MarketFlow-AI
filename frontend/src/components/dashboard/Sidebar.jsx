@@ -1,7 +1,7 @@
 import { NavLink, useNavigate } from "react-router-dom";
-import { useState, useEffect } from "react";
-import { getCurrentUser, logoutUser } from "../../services/authService";
-
+import { useState, useEffect, useRef } from "react";
+import { logoutUser } from "../../services/authService";
+import {useOutletContext} from "react-router-dom";
 
 import {
   LayoutDashboard,
@@ -14,6 +14,7 @@ import {
   ChartNoAxesColumn,
   Settings,
   LogOut,
+  UserRound,
 } from "lucide-react";
 
 const navigation = [
@@ -78,67 +79,73 @@ const navigation = [
       },
     ],
   },
-  {
-    section: "MANAGEMENT",
-    items: [
-      {
-        name: "Settings",
-        path: "/dashboard/settings",
-        icon: Settings,
-      },
-    ],
-  },
 ];
 
-const badgeStyles = {
-  green: "border-emerald-500/30 bg-emerald-500/10 text-emerald-400",
-  purple: "border-purple-500/30 bg-purple-500/10 text-purple-400",
-  yellow: "border-amber-500/30 bg-amber-500/10 text-amber-400",
-};
-
-export default function Sidebar() {
+export default function Sidebar({ user, loadingUser }) {
   const navigate = useNavigate();
-  const [user, setUser] = useState(null);
-  const [loadingUser, setLoadingUser] = useState(true);
 
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef(null);
+
+  // Close dropdown when clicking outside
   useEffect(() => {
-    const fetchUser = async() => {
-      try{
-        const data = await getCurrentUser();
-        setUser(data.user);
+    const handleClickOutside = (event) => {
+      if (
+        menuRef.current &&
+        !menuRef.current.contains(event.target)
+      ) {
+        setMenuOpen(false);
       }
-      catch (error) {
-        console.error("Unable to fetch user:", error.message);
-      } finally {
-        setLoadingUser(false);
+    };
+
+    const handleEscape = (event) => {
+      if (event.key === "Escape") {
+        setMenuOpen(false);
       }
-    }
-    fetchUser();
+    };
+
+    document.addEventListener("mousedown", handleClickOutside);
+    document.addEventListener("keydown", handleEscape);
+
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("keydown", handleEscape);
+    };
   }, []);
 
-  const userName = user?.name || "User";
+  const currUser = user || "User";
+  const userName = currUser?.name || "Username";
 
   const userInitials = userName
-  .split(" ")
-  .filter(Boolean)
-  .map((part) => part[0])
-  .join("")
-  .slice(0, 2)
-  .toUpperCase();
+    .split(" ")
+    .filter(Boolean)
+    .map((part) => part[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
 
+  // Logout
   const handleSignOut = async () => {
+    setMenuOpen(false);
+
     try {
       await logoutUser();
+      alert("User logged out!!");
     } catch (error) {
       console.error("Logout API error:", error.message);
     } finally {
-      // Clear authentication token
-      alert("User Logged out");
       localStorage.removeItem("token");
+      localStorage.removeItem("user");
 
-      // Redirect to login
       navigate("/login", { replace: true });
     }
+  };
+
+  // Navigate to menu pages
+  const handleMenuNavigation = (path) => {
+    setMenuOpen(false);
+    console.log(path);
+    navigate(path);
   };
 
   return (
@@ -148,23 +155,15 @@ export default function Sidebar() {
       <div className="flex h-[82px] shrink-0 items-center justify-between border-b border-[#252B3A] px-5">
         <div className="flex items-center gap-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white text-xl font-extrabold text-black">
-            M
+            M 
           </div>
 
           <div>
             <h1 className="text-base font-bold tracking-tight">
               MarketFlow <span className="text-blue-400">AI</span>
             </h1>
-
-            {/* <p className="mt-0.5 text-xs tracking-wide text-[#8290A8]">
-              The Next Minds
-            </p> */}
           </div>
         </div>
-
-        {/* <span className="rounded-md border border-[#343B4D] px-2 py-1 text-[10px] font-semibold text-[#A8B5CA]">
-          Team B
-        </span> */}
       </div>
 
       {/* Navigation */}
@@ -198,7 +197,6 @@ export default function Sidebar() {
                     {({ isActive }) => (
                       <>
                         <div className="flex items-center gap-3">
-
                           <Icon
                             size={17}
                             strokeWidth={1.8}
@@ -213,16 +211,6 @@ export default function Sidebar() {
                             {item.name}
                           </span>
                         </div>
-
-                        {/* {item.badge && (
-                          <span
-                            className={`rounded-md border px-2 py-1 text-[10px] font-semibold ${
-                              badgeStyles[item.badgeColor]
-                            }`}
-                          >
-                            {item.badge}
-                          </span>
-                        )} */}
                       </>
                     )}
                   </NavLink>
@@ -232,11 +220,64 @@ export default function Sidebar() {
             </div>
           </div>
         ))}
-
       </nav>
 
-      {/* User Profile */}
-      <div className="shrink-0 border-t border-[#252B3A] p-4">
+      {/* User Profile & Dropdown */}
+      <div
+        ref={menuRef}
+        className="relative shrink-0 border-t border-[#252B3A] p-4"
+      >
+        {/* Dropdown Menu */}
+        {menuOpen && (
+          <div className="absolute bottom-[calc(100%-8px)] left-3 right-3 z-50 overflow-hidden rounded-2xl border border-[#303747] bg-[#171B25] p-2 shadow-[0_12px_40px_rgba(0,0,0,0.5)] animate-in fade-in slide-in-from-bottom-2 duration-200">
+
+            {/* Profile */}
+            <button
+              type="button"
+              onClick={() => handleMenuNavigation("/dashboard/profile")}
+              className="flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left text-[#A2AEC2] transition hover:bg-[#252B38] hover:text-white"
+            >
+              <UserRound size={19} strokeWidth={1.8} />
+
+              <span className="flex-1 text-sm font-medium">
+                Profile
+              </span>
+            </button>
+
+            {/* Account */}
+            <button
+              type="button"
+              onClick={() => handleMenuNavigation("/dashboard/settings")}
+              className="flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left text-[#A2AEC2] transition hover:bg-[#252B38] hover:text-white"
+            >
+              <Settings size={19} strokeWidth={1.8} />
+
+              <span className="flex-1 text-sm font-medium">
+                Settings
+              </span>
+
+            </button>
+
+            {/* Divider */}
+            <div className="my-2 border-t border-[#303747]" />
+
+            {/* Logout */}
+            <button
+              type="button"
+              onClick={handleSignOut}
+              className="flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left text-red-400 transition hover:bg-red-500/10 hover:text-red-300"
+            >
+              <LogOut size={19} strokeWidth={1.8} />
+
+              <span className="text-sm font-medium">
+                Logout
+              </span>
+            </button>
+
+          </div>
+        )}
+
+        {/* User Profile Card */}
         <div className="flex items-center gap-3 rounded-xl border border-[#252B3A] bg-[#111722] p-2.5">
 
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#47536B] bg-white text-xs font-bold text-black">
@@ -245,33 +286,32 @@ export default function Sidebar() {
 
           <div className="min-w-0 flex-1">
             <p className="truncate text-[13px] font-semibold text-white">
-               {loadingUser ? "Loading..." : userName}
+              {loadingUser ? "Loading..." : userName}
             </p>
-
-            {/* <p className="mt-0.5 text-[11px] text-[#8491A8]">
-              Frontend Lead · Team B
-            </p> */}
           </div>
 
+          {/* Dropdown Toggle */}
           <button
             type="button"
-            onClick={() => navigate("/dashboard/settings")}
-            title="Settings"
-            className="text-[#8491A8] transition hover:text-white"
+            onClick={() => setMenuOpen((prev) => !prev)}
+            title="Account menu"
+            aria-label="Toggle account menu"
+            aria-expanded={menuOpen}
+            className={`rounded-lg p-1.5 transition duration-200 ${
+              menuOpen
+                ? "bg-[#252B38] text-white"
+                : "text-[#8491A8] hover:bg-[#252B38] hover:text-white"
+            }`}
           >
-            <Settings size={16} />
+            <Settings
+              size={18}
+              strokeWidth={1.8}
+              className={`transition-transform duration-200 ${
+                menuOpen ? "rotate-45" : ""
+              }`}
+            />
           </button>
-
         </div>
-
-        <button
-          type="button"
-          onClick={handleSignOut}
-          className="mt-2 flex w-full items-center justify-center gap-2 rounded-lg py-1 text-xs font-medium text-[#9AA6BA] transition hover:bg-red-500/10 hover:text-red-400"
-        >
-          <LogOut size={15} />
-          Sign out
-        </button>
 
       </div>
     </aside>

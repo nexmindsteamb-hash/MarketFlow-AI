@@ -1,32 +1,30 @@
+
 import { useEffect, useState } from "react";
 import {
   RefreshCw,
   ExternalLink,
   Building2,
   FileText,
-  BriefcaseBusiness,
-  FolderKanban,
-  Newspaper,
-  Layers,
+  Search,
 } from "lucide-react";
 
 import { getCompanyContents } from "../../services/companyContentService";
+
+const filters = [
+  { label: "All", value: "all" },
+  { label: "Profile", value: "profile" },
+  { label: "Service", value: "service" },
+  { label: "Project", value: "project" },
+  { label: "Blog", value: "blog" },
+  { label: "Other", value: "other" },
+];
 
 export default function CompanyData() {
   const [contents, setContents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [activeFilter, setActiveFilter] = useState("all");
-
-  // Content filters
-  const filters = [
-    { label: "All", value: "all"},
-    { label: "Profile", value: "profile"},
-    { label: "Service", value: "service"},
-    { label: "Project", value: "project"},
-    { label: "Blog", value: "blog"},
-    { label: "Other", value: "other"},
-  ];
+  const [searchQuery, setSearchQuery] = useState("");
 
   // Fetch company content from backend
   const fetchCompanyContents = async () => {
@@ -35,7 +33,7 @@ export default function CompanyData() {
       setError("");
 
       const data = await getCompanyContents();
-      setContents(data);
+      setContents(Array.isArray(data) ? data : []);
     } catch (err) {
       setError(err.message || "Failed to load company data.");
     } finally {
@@ -47,40 +45,49 @@ export default function CompanyData() {
     fetchCompanyContents();
   }, []);
 
-  // Filter content based on selected category
-  const filteredContents = contents.filter((item) => {
-    if (activeFilter === "all") {
+  // Check whether content belongs to the selected category
+  const matchesFilter = (item, filterValue) => {
+    const type = item.type?.toLowerCase();
+
+    if (filterValue === "all") {
       return true;
     }
 
-    if (activeFilter === "other") {
-      return !["profile", "service", "project", "blog"].includes(
-        item.type?.toLowerCase()
-      );
+    if (filterValue === "other") {
+      return !["profile", "service", "project", "blog"].includes(type);
     }
 
-    return item.type?.toLowerCase() === activeFilter;
-  });
+    return type === filterValue;
+  };
 
   // Count records for each category
   const getFilterCount = (filterValue) => {
-    if (filterValue === "all") {
-      return contents.length;
-    }
-
-    if (filterValue === "other") {
-      return contents.filter(
-        (item) =>
-          !["profile", "service", "project", "blog"].includes(
-            item.type?.toLowerCase()
-          )
-      ).length;
-    }
-
-    return contents.filter(
-      (item) => item.type?.toLowerCase() === filterValue
+    return contents.filter((item) =>
+      matchesFilter(item, filterValue)
     ).length;
   };
+
+  // Filter content by category and search query
+  const filteredContents = contents.filter((item) => {
+    const matchesCategory = matchesFilter(item, activeFilter);
+
+    const searchableText = [
+      item.title,
+      item.text,
+      item.type,
+      item.sourceName,
+      item.status,
+    ]
+      .filter(Boolean)
+      .join(" ")
+      .toLowerCase();
+
+    const matchesSearch = searchableText.includes(
+      searchQuery.trim().toLowerCase()
+    );
+
+    return matchesCategory && matchesSearch;
+  });
 
   // Content Card
   const ContentCard = ({ item }) => (
@@ -145,7 +152,7 @@ export default function CompanyData() {
   );
 
   return (
-    <div className="text-white">
+    <div>
 
       {/* Page Header */}
       <div className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
@@ -181,6 +188,7 @@ export default function CompanyData() {
             <p className="text-sm text-[#8491A8]">
               Total Records
             </p>
+
             <h3 className="mt-2 text-2xl font-bold">
               {contents.length}
             </h3>
@@ -190,6 +198,7 @@ export default function CompanyData() {
             <p className="text-sm text-[#8491A8]">
               Approved
             </p>
+
             <h3 className="mt-2 text-2xl font-bold text-emerald-400">
               {contents.filter(
                 (item) => item.status === "approved"
@@ -201,6 +210,7 @@ export default function CompanyData() {
             <p className="text-sm text-[#8491A8]">
               Pending Approval
             </p>
+
             <h3 className="mt-2 text-2xl font-bold text-amber-400">
               {contents.filter(
                 (item) => item.status === "pending"
@@ -211,28 +221,51 @@ export default function CompanyData() {
         </div>
       )}
 
-      {/* Category Filters */}
-      <div className="mb-6 flex flex-wrap gap-2">
-        {filters.map((filter) => {
-          const Icon = filter.icon;
-          const isActive = activeFilter === filter.value;
+      {/* Category Filters and Search */}
+      <div className="mt-7 mb-7 flex flex-col gap-3 rounded-2xl border border-[#252B3A] bg-[#11141D] p-3 sm:flex-row sm:items-center sm:justify-between">
 
-          return (
+        {/* Filter Tabs */}
+        <div className="flex flex-wrap items-center gap-2">
+          {filters.map((filter) => (
             <button
               key={filter.value}
               onClick={() => setActiveFilter(filter.value)}
-              className={`flex items-center justify-between gap-2 rounded-lg px-4 py-2 text-sm font-medium transition ${
-                isActive
-                  ? "bg-white text-[#0C0F17]"
-                  : "border border-[#252B3A] bg-[#111722] text-[#8491A8] hover:border-[#47536B] hover:text-white"
+              className={`flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-all duration-200 ${
+                activeFilter === filter.value
+                  ? "bg-white text-[#090A0E]"
+                  : "bg-[#191E2B] text-[#A2AEC2] hover:bg-[#252B3A] hover:text-white"
               }`}
             >
-              {/* <Icon size={16} /> */}
               {filter.label}
-              <span className="">({getFilterCount(filter.value)})</span>
+
+              <span
+                className={`text-xs ${
+                  activeFilter === filter.value
+                    ? "text-[#475569]"
+                    : "text-[#71809A]"
+                }`}
+              >
+                ({getFilterCount(filter.value)})
+              </span>
             </button>
-          );
-        })}
+          ))}
+        </div>
+
+        {/* Search */}
+        <div className="relative w-full sm:w-64">
+          <Search
+            size={17}
+            className="absolute left-3 top-1/2 -translate-y-1/2 text-[#71809A]"
+          />
+
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search company content..."
+            className="w-full rounded-xl border border-[#252B3A] bg-[#191E2B] py-2 pl-10 pr-4 text-sm text-white outline-none transition placeholder:text-[#71809A] focus:border-[#47536B]"
+          />
+        </div>
       </div>
 
       {/* Loading State */}
@@ -315,16 +348,19 @@ export default function CompanyData() {
               />
 
               <h3 className="mt-4 font-semibold text-white">
-                No {activeFilter} content found
+                No content found
               </h3>
 
               <p className="mt-2 text-sm text-[#8491A8]">
-                There is no content available in this category yet.
+                {searchQuery
+                  ? "Try searching with a different keyword."
+                  : `There is no content available in this category yet.`}
               </p>
             </div>
           )}
         </>
       )}
+
     </div>
   );
 }
