@@ -5,3 +5,8 @@ export const getCompanyContents = async () => {
 
   return response.data;
 };
+export const approveCompanyContent = (id) =>
+  apiRequest(`/api/company-content/${id}/approve`, { method: "PATCH" });
+
+export const rejectCompanyContent = (id) =>
+  apiRequest(`/api/company-content/${id}/reject`, { method: "PATCH" });

@@ -1,5 +1,8 @@
+import Toast from "../../components/dashboard/Toast";
 import { useEffect, useState } from "react";
 import { getCompanyContents } from "../../services/companyContentService";
+import { getCampaigns } from "../../services/campaignService";
+import { saveDraft } from "../../services/generatedContentService";
 import {
   generateAIContent,
   regenerateAIContent,
@@ -13,6 +16,10 @@ export default function ContentStudio() {
   const [goal, setGoal] = useState("leads");
   const [instruction, setInstruction] = useState("");
   const [items, setItems] = useState([]);
+  const [campaigns, setCampaigns] = useState([]);
+  const [campaignId, setCampaignId] = useState("");
+  const [model, setModel] = useState("");
+  const [notice, setNotice] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -29,6 +36,40 @@ export default function ContentStudio() {
       })
       .catch((err) => setError(err.message));
   }, []);
+
+  useEffect(() => {
+    getCampaigns()
+      .then((list) => {
+        const arr = Array.isArray(list) ? list : [];
+        setCampaigns(arr);
+        if (arr.length) setCampaignId(arr[0]._id || arr[0].id);
+      })
+      .catch((err) => setError(err.message));
+  }, []);
+
+  const save = async (item) => {
+    if (!campaignId) {
+      setError("Select a campaign to save this draft into.");
+      return;
+    }
+    setError("");
+    setNotice("");
+    try {
+      await saveDraft({
+        campaignId,
+        platform,
+        caption: item.caption,
+        hashtags: item.hashtags,
+        description: item.description,
+        cta: item.cta,
+        model,
+        warnings: item.warnings,
+      });
+      setNotice("Draft saved. Open Approvals to review it.");
+    } catch (err) {
+      setError(err.message);
+    }
+  };
 
   const generate = async () => {
     if (!contentId) {
@@ -49,6 +90,7 @@ export default function ContentStudio() {
       });
 
       setItems(response.data?.items || []);
+      setModel(response.data?.model || "");
     } catch (err) {
       setError(err.message);
     } finally {
@@ -80,6 +122,7 @@ export default function ContentStudio() {
       });
 
       setItems(response.data?.items || []);
+      setModel(response.data?.model || "");
     } catch (err) {
       setError(err.message);
     } finally {
@@ -106,6 +149,22 @@ export default function ContentStudio() {
             {contents.map((item) => (
               <option key={item._id || item.id} value={item._id || item.id}>
                 {item.title}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <label className="block">
+          Save drafts to campaign
+          <select
+            className="mt-2 w-full rounded bg-gray-800 p-3"
+            value={campaignId}
+            onChange={(e) => setCampaignId(e.target.value)}
+          >
+            <option value="">Select campaign</option>
+            {campaigns.map((c) => (
+              <option key={c._id || c.id} value={c._id || c.id}>
+                {c.name}
               </option>
             ))}
           </select>
@@ -159,7 +218,8 @@ export default function ContentStudio() {
           {loading ? "Generating..." : "Generate AI Content"}
         </button>
 
-        {error && <p className="text-red-400">{error}</p>}
+        <Toast message={error} type="error" onClose={() => setError("")} />
+        <Toast message={notice} onClose={() => setNotice("")} />
 
         {items.map((item, index) => (
           <div key={index} className="mt-5 rounded-lg bg-gray-800 p-5">
@@ -170,7 +230,21 @@ export default function ContentStudio() {
                 ? item.hashtags.join(" ")
                 : item.hashtags}
             </p>
+            {item.description && (
+              <p className="mt-2 text-sm text-[#8491A8]">{item.description}</p>
+            )}
             {item.cta && <p className="mt-2">{item.cta}</p>}
+            {item.warnings?.length > 0 && (
+              <p className="mt-2 text-sm text-yellow-400">
+                Check facts: {item.warnings.join("; ")}
+              </p>
+            )}
+            <button
+              onClick={() => save(item)}
+              className="mt-3 rounded bg-green-600 px-4 py-2"
+            >
+              Save as draft
+            </button>
 
             <textarea
               className="mt-4 w-full rounded bg-gray-700 p-3"

@@ -28,7 +28,7 @@ export const apiRequest = async (endpoint, options = {}) => {
   }
 
   if (!response.ok) {
-    throw new Error(data.message || "Something went wrong");
+    throw new Error(data.message || data.error?.message || "Something went wrong");
   }
 
   return data;

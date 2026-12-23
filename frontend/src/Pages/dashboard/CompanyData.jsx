@@ -8,7 +8,11 @@ import {
   Search,
 } from "lucide-react";
 
-import { getCompanyContents } from "../../services/companyContentService";
+import {
+  getCompanyContents,
+  approveCompanyContent,
+  rejectCompanyContent,
+} from "../../services/companyContentService";
 
 const filters = [
   { label: "All", value: "all" },
@@ -89,6 +93,18 @@ export default function CompanyData() {
     return matchesCategory && matchesSearch;
   });
 
+  const isAdmin = JSON.parse(localStorage.getItem("user") || "{}").role === "admin";
+
+  const review = async (fn, id) => {
+    try {
+      setError("");
+      await fn(id);
+      await fetchCompanyContents();
+    } catch (err) {
+      setError(err.message || "Action failed.");
+    }
+  };
+
   // Content Card
   const ContentCard = ({ item }) => (
     <div className="rounded-xl border border-[#252B3A] bg-[#111722] p-5 transition hover:border-white/30">
@@ -123,6 +139,23 @@ export default function CompanyData() {
       <p className="mt-4 text-sm leading-6 text-[#A2AEC2]">
         {item.text}
       </p>
+
+      {isAdmin && item.status === "pending" && (
+        <div className="mt-4 flex gap-2">
+          <button
+            onClick={() => review(approveCompanyContent, item._id)}
+            className="rounded-lg bg-emerald-600 px-4 py-2 text-xs font-medium text-white"
+          >
+            Approve
+          </button>
+          <button
+            onClick={() => review(rejectCompanyContent, item._id)}
+            className="rounded-lg bg-red-600 px-4 py-2 text-xs font-medium text-white"
+          >
+            Reject
+          </button>
+        </div>
+      )}
 
       {/* Card Footer */}
       <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[#252B3A] pt-4">

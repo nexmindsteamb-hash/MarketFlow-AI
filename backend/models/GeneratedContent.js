@@ -7,6 +7,8 @@ const generatedContentSchema = new Schema(
     platform: { type: String, enum: ["facebook", "instagram", "linkedin"], required: true },
     caption: { type: String, required: true, trim: true },
     hashtags: [{ type: String, trim: true }],
+    description: { type: String, trim: true, default: "" },
+    cta: { type: String, trim: true, default: "" },
     model: { type: String, default: "gemini" },
     // Increases each time the admin regenerates content for the same campaign and platform.
     version: { type: Number, default: 1, min: 1 },

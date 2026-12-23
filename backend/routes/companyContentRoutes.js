@@ -6,6 +6,7 @@ const protect = require("../middleware/authMiddleware");
 const adminOnly = require("../middleware/adminMiddleware");
 
 const {
+  importCompanyContent,
   getCompanyContents,
   getCompanyContentById,
   approveCompanyContent,
@@ -14,6 +15,9 @@ const {
 
 // All routes require authentication
 router.use(protect);
+
+// Admin import of extracted items (arrive as pending)
+router.post("/import", adminOnly, importCompanyContent);
 
 // View company content
 router.get("/", getCompanyContents);

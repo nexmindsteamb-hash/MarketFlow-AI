@@ -65,6 +65,7 @@ const handleSubmit = async (e) => {
 
     // Store the authentication token
     localStorage.setItem("token", data.token);
+    localStorage.setItem("user", JSON.stringify(data.user || {}));
 
     console.log("Login successful:", data.user);
 
