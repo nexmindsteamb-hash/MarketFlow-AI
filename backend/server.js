@@ -13,6 +13,7 @@ const aiRoutes = require("./routes/aiRoutes");
 const socialRoutes = require("./routes/socialRoutes");
 const publishingRoutes = require("./routes/publishingRoutes");
 const socialAccountRoutes = require("./routes/socialAccountRoutes");
+const uploadRoutes = require("./routes/imageRoutes");
 
 const app = express();
 
@@ -43,6 +44,7 @@ app.use("/api/ai", aiRoutes);
 app.use("/api/social", socialRoutes);
 app.use("/api/posts", publishingRoutes);
 app.use("/api/social-accounts", socialAccountRoutes);
+app.use("/api/upload", uploadRoutes);
 
 const PORT = process.env.PORT || 5000;
 
