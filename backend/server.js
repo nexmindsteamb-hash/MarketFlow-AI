@@ -11,6 +11,8 @@ const campaignRoutes = require("./routes/campaignRoutes");
 const companyContentRoutes = require("./routes/companyContentRoutes");
 const aiRoutes = require("./routes/aiRoutes");
 const socialRoutes = require("./routes/socialRoutes");
+const publishingRoutes = require("./routes/publishingRoutes");
+const socialAccountRoutes = require("./routes/socialAccountRoutes");
 
 const app = express();
 
@@ -39,6 +41,8 @@ app.use("/api/campaigns", campaignRoutes);
 app.use("/api/company-content", companyContentRoutes);
 app.use("/api/ai", aiRoutes);
 app.use("/api/social", socialRoutes);
+app.use("/api/posts", publishingRoutes);
+app.use("/api/social-accounts", socialAccountRoutes);
 
 const PORT = process.env.PORT || 5000;
 
