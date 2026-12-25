@@ -7,6 +7,7 @@ import Login from "./Pages/auth/Login";
 
 import Dashboard from "./Pages/dashboard/Dashboard";
 import CompanyData from "./Pages/dashboard/CompanyData";
+import CompanyDataDetails from "./Pages/dashboard/CompanyDataDetails";
 import ContentStudio from "./Pages/dashboard/ContentStudio";
 import Campaigns from "./Pages/dashboard/Campaigns";
 import Approvals from "./Pages/dashboard/Approvals";
@@ -18,6 +19,7 @@ import CreateCampaign from "./Pages/dashboard/createCampaign";
 import CampaignDetails from "./Pages/dashboard/CampaignDetails";
 import EditCampaign from "./Pages/dashboard/EditCampaign";
 import Profile from "./Pages/dashboard/Profile";
+import PostDetails from "./Pages/dashboard/PostDetails";
 
 import DashboardLayout from "./layouts/DashboardLayout";
 
@@ -47,10 +49,12 @@ export default function App() {
 
           <Route index element={<Dashboard />} />
 
-          <Route path="company-data" element={<CompanyData />} />
+          <Route path="company-content" element={<CompanyData />}/>
+          <Route path="company-content/:id" element={<CompanyDataDetails />} />
           <Route path="content-studio" element={<ContentStudio />} />
           <Route path="campaigns" element={<Campaigns />} />
           <Route path="approvals" element={<Approvals />} />
+          <Route path="approvals/:postId" element={<PostDetails />} />
           <Route path="social-accounts" element={<SocialAccounts />} />
           <Route path="calendar" element={<Calendar />} />
           <Route path="analytics" element={<Analytics />} />

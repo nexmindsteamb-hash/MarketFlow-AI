@@ -10,11 +10,13 @@ import {
 
 import StatCard from "../../components/dashboard/StatCard";
 import { getCampaigns } from "../../services/campaignService";
+import { getPosts } from "../../services/postService";
 
 export default function Dashboard() {
   const navigate = useNavigate();
 
   const [campaigns, setCampaigns] = useState([]);
+  const [posts, setPosts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -24,8 +26,11 @@ export default function Dashboard() {
       setLoading(true);
       setError("");
 
-      const data = await getCampaigns();
-      setCampaigns(Array.isArray(data) ? data : []);
+      const campaignsData = await getCampaigns();
+      const postsData = await getPosts();
+
+      setCampaigns(Array.isArray(campaignsData) ? campaignsData : []);
+      setPosts(Array.isArray(postsData) ? postsData : []);
     } catch (err) {
       setError(err.message || "Failed to load dashboard data.");
     } finally {
@@ -49,6 +54,9 @@ export default function Dashboard() {
         new Date(a.createdAt || 0)
     );
 
+  const publishedPosts = posts.filter((post) => post.status?.toLowerCase() === "published");
+  const draftPosts = posts.filter((post) => post.status?.toLowerCase() === "draft");
+
   // Dashboard statistics
   const statistics = [
     {
@@ -71,7 +79,7 @@ export default function Dashboard() {
     },
     {
       title: "Published Posts",
-      value: "—",
+      value: loading ? "..." : publishedPosts.length,
       change: null,
       description: "Awaiting posts API",
       icon: Send,
@@ -79,8 +87,8 @@ export default function Dashboard() {
       iconBg: "bg-emerald-500/10",
     },
     {
-      title: "Pending Approvals",
-      value: "—",
+      title: "Draft Posts",
+      value: loading ? "..." : draftPosts.length,
       change: null,
       description: "Awaiting posts API",
       icon: Clock,
@@ -137,9 +145,9 @@ export default function Dashboard() {
 
           <button
             onClick={() => navigate("/dashboard/campaigns")}
-            className="w-fit text-sm font-medium text-blue-400 transition hover:text-blue-300"
+            className="w-fit text-sm font-medium text-white/70 transition hover:text-white"
           >
-            View All
+            View All{campaigns.length > 0 && `(${campaigns.length})`}
           </button>
         </div>
 

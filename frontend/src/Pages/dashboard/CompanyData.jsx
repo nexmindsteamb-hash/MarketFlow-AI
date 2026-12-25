@@ -1,6 +1,9 @@
-
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import {
+  Eye,
+  Check,
+  X,
   RefreshCw,
   ExternalLink,
   Building2,
@@ -9,6 +12,7 @@ import {
 } from "lucide-react";
 
 import { getCompanyContents } from "../../services/companyContentService";
+import CompanyContentActions from "../../components/companyData/CompanyContentActions";
 
 const filters = [
   { label: "All", value: "all" },
@@ -20,6 +24,7 @@ const filters = [
 ];
 
 export default function CompanyData() {
+  const navigate = useNavigate();
   const [contents, setContents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -89,67 +94,109 @@ export default function CompanyData() {
     return matchesCategory && matchesSearch;
   });
 
-  // Content Card
-  const ContentCard = ({ item }) => (
-    <div className="rounded-xl border border-[#252B3A] bg-[#111722] p-5 transition hover:border-white/30">
+function handleApprove(contentId) {
+  console.log(`Approve content with ID: ${contentId}`);
+}
+function handleReject(contentId) {
+  console.log(`Reject content with ID: ${contentId}`);
+}
 
-      {/* Card Header */}
-      <div className="flex items-start justify-between gap-4">
-        <div className="min-w-0">
-          <h3 className="text-base font-semibold text-white">
-            {item.title}
-          </h3>
+// Content Card
+const ContentCard = ({ item }) => (
+  <div className="rounded-xl border border-[#252B3A] bg-[#111722] p-5 transition hover:border-white/30">
 
-          <span className="mt-2 inline-block rounded-md bg-[#1B2637] px-2.5 py-1 text-xs capitalize text-[#A2AEC2]">
-            {item.type || "other"}
-          </span>
-        </div>
+    {/* Card Header */}
+    <div className="flex items-start justify-between gap-4">
+      <div className="min-w-0">
+        <h3 className="text-base font-semibold text-white">
+          {item.title}
+        </h3>
 
-        {/* Approval Status */}
-        <span
-          className={`shrink-0 rounded-full px-3 py-1 text-xs font-medium capitalize ${
-            item.status === "approved"
-              ? "bg-emerald-500/10 text-emerald-400"
-              : item.status === "pending"
-              ? "bg-amber-500/10 text-amber-400"
-              : "bg-red-500/10 text-red-400"
-          }`}
-        >
-          {item.status || "unknown"}
+        <span className="mt-2 inline-block rounded-md bg-[#1B2637] px-2.5 py-1 text-xs capitalize text-[#A2AEC2]">
+          {item.type || "other"}
         </span>
       </div>
 
-      {/* Content Description */}
-      <p className="mt-4 text-sm leading-6 text-[#A2AEC2]">
-        {item.text}
-      </p>
-
-      {/* Card Footer */}
-      <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[#252B3A] pt-4">
-        <div>
-          <p className="text-xs text-[#71809A]">
-            Source
-          </p>
-
-          <p className="mt-1 text-sm text-[#A2AEC2]">
-            {item.sourceName || "Unknown source"}
-          </p>
-        </div>
-
-        {item.sourceUrl && (
-          <a
-            href={item.sourceUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex items-center gap-1.5 text-xs font-medium text-blue-400 transition hover:text-blue-300"
-          >
-            View Source
-            <ExternalLink size={13} />
-          </a>
-        )}
-      </div>
+      {/* Status */}
+      <span
+        className={`shrink-0 rounded-full px-3 py-1 text-xs font-medium capitalize ${
+          item.status === "approved"
+            ? "bg-emerald-500/10 text-emerald-400"
+            : item.status === "pending"
+            ? "bg-amber-500/10 text-amber-400"
+            : "bg-red-500/10 text-red-400"
+        }`}
+      >
+        {item.status || "unknown"}
+      </span>
     </div>
-  );
+
+    {/* Content Description */}
+    <p className="mt-4 text-sm leading-6 text-[#A2AEC2]">
+      {item.text}
+    </p>
+
+    {/* Card Footer */}
+    <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[#252B3A] pt-4">
+
+      {/* Source Information */}
+      <div>
+        <p className="text-xs text-[#71809A]">
+          Source
+        </p>
+
+        <p className="mt-1 text-sm text-[#A2AEC2]">
+          {item.sourceName || "Unknown source"}
+        </p>
+      </div>
+
+      {item.sourceUrl && (
+        <a
+          href={item.sourceUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="flex items-center gap-1.5 text-xs font-medium text-blue-400 transition hover:text-blue-300"
+        >
+          View Source
+          <ExternalLink size={13} />
+        </a>
+      )}
+    </div>
+
+    {/* Card Actions */}
+    <div className="mt-4 flex flex-wrap justify-between items-center gap-2">
+
+      {/* Show Details */}
+      <button
+        type="button"
+        onClick={() => {
+          navigate(`/dashboard/company-content/${item._id}`);
+        }}
+        className="text-sm font-semibold text-white transition hover:text-[#A2AEC2]"
+      >
+        View Details
+        <span className="ml-1">→</span>
+      </button>
+
+      {/* Reusable Approval Actions */}
+      <CompanyContentActions
+        contentId={item._id}
+        status={item.status}
+        variant="compact"
+        onStatusChange={(newStatus) => {
+          setContents((prev) =>
+            prev.map((content) =>
+              content._id === item._id
+                ? { ...content, status: newStatus }
+                : content
+            )
+          );
+        }}
+      />
+    </div>
+  </div>
+);
+
 
   return (
     <div>
@@ -162,8 +209,7 @@ export default function CompanyData() {
           </h1>
 
           <p className="mt-2 text-sm text-[#8491A8]">
-            Approved information extracted from thenextminds.in
-            used as ground truth for Gemini AI content.
+            Maintain accurate company information to support consistent and relevant AI content generation.
           </p>
         </div>
 
@@ -275,7 +321,6 @@ export default function CompanyData() {
             size={28}
             className="animate-spin text-blue-400"
           />
-
           <p className="text-sm text-[#8491A8]">
             Fetching company data...
           </p>

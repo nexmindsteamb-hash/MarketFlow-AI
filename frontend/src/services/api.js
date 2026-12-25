@@ -14,7 +14,6 @@ export const apiRequest = async (endpoint, options = {}) => {
   });
 
   const data = await response.json();
-
   if (
     response.status === 401 &&
     endpoint !== "/api/auth/login"
@@ -28,8 +27,10 @@ export const apiRequest = async (endpoint, options = {}) => {
   }
 
   if (!response.ok) {
-    throw new Error(data.message || "Something went wrong");
+    throw new Error( data?.error?.message || data?.message || "Something went wrong");
   }
-
+  
+  // Debugging: Log the response data for successful requests
+  console.log("Response data:", data);
   return data;
 };

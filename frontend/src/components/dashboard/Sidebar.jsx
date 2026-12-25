@@ -33,7 +33,7 @@ const navigation = [
     items: [
       {
         name: "Company Data",
-        path: "/dashboard/company-data",
+        path: "/dashboard/company-content",
         icon: Database,
         badge: "Verified",
         badgeColor: "green",
@@ -245,7 +245,7 @@ export default function Sidebar({ user, loadingUser }) {
             </button>
 
             {/* Account */}
-            <button
+            {/* <button
               type="button"
               onClick={() => handleMenuNavigation("/dashboard/settings")}
               className="flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left text-[#A2AEC2] transition hover:bg-[#252B38] hover:text-white"
@@ -256,7 +256,7 @@ export default function Sidebar({ user, loadingUser }) {
                 Settings
               </span>
 
-            </button>
+            </button> */}
 
             {/* Divider */}
             <div className="my-2 border-t border-[#303747]" />

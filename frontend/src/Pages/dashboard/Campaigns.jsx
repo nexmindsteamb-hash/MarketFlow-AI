@@ -315,12 +315,12 @@ export default function Campaigns() {
                     ? campaign.content
                     : null;
 
-                const description =
-                  campaign.description ||
-                  campaign.objective ||
-                  companyContent?.description ||
-                  companyContent?.text ||
-                  "No campaign description added yet.";
+                // const description =
+                //   campaign.description ||
+                //   campaign.objective ||
+                //   companyContent?.description ||
+                //   companyContent?.text ||
+                //   "No campaign description added yet.";
 
                 const offering =
                   campaign.offering ||
@@ -366,9 +366,9 @@ export default function Campaigns() {
                       </h3>
 
                       {/* Description */}
-                      <p className="mt-2 line-clamp-2 min-h-[40px] text-sm leading-5 text-[#A2AEC2]">
+                      {/* <p className="mt-2 line-clamp-2 min-h-[40px] text-sm leading-5 text-[#A2AEC2]">
                         {description}
-                      </p>
+                      </p> */}
 
                       <div className="my-4 border-t border-[#252B3A]" />
 

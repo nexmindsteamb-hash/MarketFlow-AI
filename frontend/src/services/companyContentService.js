@@ -2,6 +2,24 @@ import { apiRequest } from "./api";
 
 export const getCompanyContents = async () => {
   const response = await apiRequest("/api/company-content");
+  return response.data;
+};
 
+export const getCompanyContentById = async (id) => {
+  const response = await apiRequest(`/api/company-content/${id}`);
+  return response.data;
+}
+
+export const approveCompanyContent = async (id) => {
+  const response = await apiRequest(`/api/company-content/${id}/approve`, {
+    method: "PATCH",
+  });
+  return response.data;
+};
+
+export const rejectCompanyContent = async (id) => {
+  const response = await apiRequest(`/api/company-content/${id}/reject`, {
+    method: "PATCH",
+  });
   return response.data;
 };

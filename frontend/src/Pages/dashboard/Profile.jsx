@@ -25,15 +25,15 @@ export default function Profile() {
     .toUpperCase();
 
   // Format account creation date
-  const formatDate = (date) => {
-    if (!date) return "Unavailable";
+  // const formatDate = (date) => {
+  //   if (!date) return "Unavailable";
 
-    return new Date(date).toLocaleDateString("en-US", {
-      month: "long",
-      day: "numeric",
-      year: "numeric",
-    });
-  };
+  //   return new Date(date).toLocaleDateString("en-US", {
+  //     month: "long",
+  //     day: "numeric",
+  //     year: "numeric",
+  //   });
+  // };
 
   if (!user) {
     return (
@@ -113,23 +113,15 @@ export default function Profile() {
       </div>
 
       {/* Account Information */}
-      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+      {/* <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
         <div>
           <div className="mb-2 text-lg text-[#8491A8]">▦</div>
-          <p className="text-xs text-[#8491A8]">Member Since</p>
-          <h3 className="mt-1 text-sm font-semibold text-white">
-            {formatDate(user?.createdAt)}
-          </h3>
+            <p className="text-xs text-[#8491A8]">Member Since</p>
+            <h3 className="mt-1 text-sm font-semibold text-white">
+              {formatDate(user?.createdAt)}
+            </h3>
         </div>
-
-        <div>
-          <div className="mb-2 text-lg text-[#8491A8]">◷</div>
-          <p className="text-xs text-[#8491A8]">Last Login</p>
-          <h3 className="mt-1 text-sm font-semibold text-white">
-            {/* {currUser.lastLogin} */}
-          </h3>
-        </div>
-      </div>
+      </div> */}
     </div>
   );
 }
