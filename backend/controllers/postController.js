@@ -1,6 +1,6 @@
 
 const mongoose = require("mongoose");
-const { Campaign, SocialAccount, Post } = require("../models");
+const { Campaign, CompanyContent, SocialAccount, Post } = require("../models");
 
 // Check whether the logged-in user owns a post through its campaign.
 async function findUserPost(postId, userId) {
