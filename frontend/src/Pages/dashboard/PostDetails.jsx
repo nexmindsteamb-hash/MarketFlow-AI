@@ -8,7 +8,7 @@ import {
   RefreshCw,
   CheckCircle,
   AlertCircle,
-  Link2,
+  ImagePlus,
   X,
   Clock,
   History,
@@ -20,9 +20,20 @@ import {
   getPostById,
   updatePost,
   deletePost,
+  uploadImage,
+  getPostHistory,
 } from "../../services/postService";
 
 import PostApprovalActions from "../../components/post/PostApprovalAction";
+import PostLifecycleActions from "../../components/post/PostLifecycleActions";
+
+const ALLOWED_IMAGE_TYPES = [
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/gif",
+];
+const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5 MB (matches backend Multer limit)
 
 const statusStyles = {
   draft: "bg-amber-500/10 text-amber-400",
@@ -95,18 +106,46 @@ export default function PostDetails() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [uploadingImages, setUploadingImages] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
 
   // Editable draft fields (only active when post.status === "draft")
   const [editText, setEditText] = useState("");
   const [editImageRefs, setEditImageRefs] = useState([]);
-  const [imageUrlInput, setImageUrlInput] = useState("");
+
+  const [refreshingHistory, setRefreshingHistory] = useState(false);
+
+const handleRefreshHistory = async () => {
+  if (!post) return;
+  try {
+    setRefreshingHistory(true);
+    setError("");
+    const res = await getPostHistory(post._id);
+    if (!res?.success || !res?.data) {
+      throw new Error(res?.message || "Failed to refresh history.");
+    }
+    const h = res.data;
+    setPost((prev) => ({
+      ...prev,
+      status: h.status,
+      scheduledFor: h.scheduledFor,
+      publishedAt: h.publishedAt,
+      externalPostId: h.externalPostId,
+      errorMessage: h.errorMessage,
+      retryCount: h.retryCount,
+      history: h.history,
+    }));
+  } catch (err) {
+    setError(err.message || "Failed to refresh post history.");
+  } finally {
+    setRefreshingHistory(false);
+  }
+};
 
   const syncFormFromPost = (doc) => {
     setEditText(doc?.text || "");
     setEditImageRefs(getCleanImageRefs(doc?.imageRefs));
-    setImageUrlInput("");
   };
 
   const fetchPost = useCallback(async () => {
@@ -133,6 +172,7 @@ export default function PostDetails() {
   }, [fetchPost]);
 
   const isDraft = post?.status === "draft";
+  const isBusy = saving || deleting || uploadingImages;
   const savedText = post?.text || "";
   const savedImageRefs = getCleanImageRefs(post?.imageRefs);
 
@@ -141,21 +181,76 @@ export default function PostDetails() {
     (editText.trim() !== savedText.trim() ||
       JSON.stringify(editImageRefs) !== JSON.stringify(savedImageRefs));
 
-  const handleAddImageUrl = () => {
-    const trimmed = imageUrlInput.trim();
-    if (!trimmed) return;
+  // Upload images directly to POST /api/upload and store returned GridFS URLs
+  const handleImageSelect = async (e) => {
+    const files = Array.from(e.target.files || []);
+    e.target.value = "";
+    if (!files.length || !isDraft) return;
 
-    if (!/^https?:\/\/.+/i.test(trimmed)) {
-      return setError(
-        "Please enter a valid image URL starting with http:// or https://",
-      );
+    const validationErrors = [];
+    const validFiles = files.filter((file) => {
+      if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
+        validationErrors.push(
+          `"${file.name}" is not supported. Allowed: JPEG, PNG, WEBP, GIF.`
+        );
+        return false;
+      }
+      if (file.size > MAX_FILE_SIZE) {
+        validationErrors.push(`"${file.name}" exceeds the 5 MB limit.`);
+        return false;
+      }
+      return true;
+    });
+
+    if (!validFiles.length) {
+      setError(validationErrors.join(" "));
+      return;
     }
 
-    setError("");
-    setEditImageRefs((prev) =>
-      prev.includes(trimmed) ? prev : [...prev, trimmed],
-    );
-    setImageUrlInput("");
+    try {
+      setUploadingImages(true);
+      setError("");
+      setMessage("");
+
+      const results = await Promise.allSettled(
+        validFiles.map((file) => uploadImage(file))
+      );
+
+      const uploadedUrls = [];
+      results.forEach((result, idx) => {
+        if (result.status === "fulfilled") {
+          const url = result.value?.data?.url;
+          if (result.value?.success && typeof url === "string" && url.trim()) {
+            uploadedUrls.push(url.trim());
+          } else {
+            validationErrors.push(
+              result.value?.message ||
+                `Failed to upload "${validFiles[idx].name}".`
+            );
+          }
+        } else {
+          validationErrors.push(
+            result.reason?.message ||
+              `Failed to upload "${validFiles[idx].name}".`
+          );
+        }
+      });
+
+      if (uploadedUrls.length > 0) {
+        setEditImageRefs((prev) => [...prev, ...uploadedUrls]);
+        setMessage(
+          `${uploadedUrls.length} image${
+            uploadedUrls.length > 1 ? "s" : ""
+          } uploaded. Click "Save Changes" to apply.`
+        );
+      }
+
+      if (validationErrors.length > 0) {
+        setError(validationErrors.join(" "));
+      }
+    } finally {
+      setUploadingImages(false);
+    }
   };
 
   const handleRemoveImage = (index) => {
@@ -186,7 +281,7 @@ export default function PostDetails() {
       const res = await updatePost(post._id, {
         text: trimmedText,
         imageRefs: editImageRefs.filter(
-          (ref) => typeof ref === "string" && ref.trim(),
+          (ref) => typeof ref === "string" && ref.trim()
         ),
       });
 
@@ -201,7 +296,7 @@ export default function PostDetails() {
     } catch (err) {
       if (err.status === 409 || /duplicate/i.test(err.message || "")) {
         setError(
-          "This update would create a duplicate live post for this account.",
+          "This update would create a duplicate live post for this account."
         );
       } else {
         setError(err.message || "Failed to save changes.");
@@ -216,7 +311,7 @@ export default function PostDetails() {
     if (!post || !isDraft) return;
 
     const confirmed = window.confirm(
-      `Delete this draft post for "${getCampaignName(post.campaign)}"? This cannot be undone.`,
+      `Delete this draft post for "${getCampaignName(post.campaign)}"? This cannot be undone.`
     );
     if (!confirmed) return;
 
@@ -316,7 +411,7 @@ export default function PostDetails() {
             <button
               type="button"
               onClick={handleDelete}
-              disabled={saving || deleting}
+              disabled={isBusy}
               className="flex items-center gap-1.5 rounded-lg border border-red-500/20 bg-red-500/10 px-3 py-2.5 text-sm font-semibold text-red-400 transition hover:bg-red-500/20 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {deleting ? (
@@ -330,13 +425,23 @@ export default function PostDetails() {
             <PostApprovalActions
               post={post}
               size="md"
-              disabled={saving || deleting}
+              disabled={isBusy}
               disabledApprove={hasUnsavedChanges}
               onUpdated={handlePostUpdated}
               onSuccess={(msg) => setMessage(msg)}
               onError={(msg) => setError(msg)}
             />
           </div>
+        )}
+
+        {!isDraft && (
+          <PostLifecycleActions
+            post={post}
+            size="md"
+            onUpdated={handlePostUpdated}
+            onSuccess={(msg) => setMessage(msg)}
+            onError={(msg) => setError(msg)}
+          />
         )}
       </div>
 
@@ -392,7 +497,7 @@ export default function PostDetails() {
                 rows={8}
                 value={editText}
                 onChange={(e) => setEditText(e.target.value)}
-                disabled={saving || deleting}
+                disabled={isBusy}
                 placeholder="Write your post content..."
                 className={`${inputCls} resize-y leading-relaxed disabled:opacity-60`}
               />
@@ -413,43 +518,45 @@ export default function PostDetails() {
             </div>
 
             {isDraft && (
-              <div className="flex gap-2">
-                <div className="relative flex-1">
-                  <Link2
-                    size={14}
-                    className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#8491A8]"
+              <label
+                className={`flex flex-col items-center justify-center rounded-xl border border-dashed border-[#3B465A] bg-[#0B0F17] px-5 py-7 text-center transition ${
+                  isBusy
+                    ? "cursor-wait opacity-70"
+                    : "cursor-pointer hover:border-blue-500/60"
+                }`}
+              >
+                {uploadingImages ? (
+                  <RefreshCw
+                    size={26}
+                    className="mb-2 animate-spin text-blue-400"
                   />
-                  <input
-                    type="url"
-                    value={imageUrlInput}
-                    onChange={(e) => setImageUrlInput(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") {
-                        e.preventDefault();
-                        handleAddImageUrl();
-                      }
-                    }}
-                    disabled={saving || deleting}
-                    placeholder="Add image URL (https://...)"
-                    className={`${inputCls} pl-9`}
-                  />
-                </div>
-                <button
-                  type="button"
-                  onClick={handleAddImageUrl}
-                  disabled={saving || deleting}
-                  className="shrink-0 rounded-lg border border-[#252B3A] bg-[#0B0F17] px-4 text-xs font-semibold text-white transition hover:border-[#3B82F6]/50 disabled:opacity-50"
-                >
-                  Add URL
-                </button>
-              </div>
+                ) : (
+                  <ImagePlus size={26} className="mb-2 text-[#8491A8]" />
+                )}
+                <span className="text-sm font-medium text-white">
+                  {uploadingImages
+                    ? "Uploading image(s)..."
+                    : "Click to upload images"}
+                </span>
+                <span className="mt-1 text-xs text-[#8491A8]">
+                  JPEG, PNG, WEBP or GIF (max 5 MB each)
+                </span>
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/gif"
+                  multiple
+                  disabled={isBusy}
+                  onChange={handleImageSelect}
+                  className="hidden"
+                />
+              </label>
             )}
 
             {displayedImages.length > 0 ? (
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3">
                 {displayedImages.map((src, index) => (
                   <div
-                    key={`${index}-${src.slice(0, 32)}`}
+                    key={`${index}-${src}`}
                     className="group relative overflow-hidden rounded-lg border border-[#252B3A] bg-[#0B0F17]"
                   >
                     <img
@@ -462,7 +569,7 @@ export default function PostDetails() {
                       <button
                         type="button"
                         onClick={() => handleRemoveImage(index)}
-                        disabled={saving || deleting}
+                        disabled={isBusy}
                         title="Remove image"
                         className="absolute right-2 top-2 rounded-full bg-black/75 p-1.5 text-white transition hover:bg-red-500 disabled:opacity-50"
                       >
@@ -471,9 +578,7 @@ export default function PostDetails() {
                     )}
 
                     <p className="truncate px-2.5 py-2 text-xs text-[#A2AEC2]">
-                      {src.startsWith("data:")
-                        ? `Uploaded image ${index + 1}`
-                        : src}
+                      Image {index + 1}
                     </p>
                   </div>
                 ))}
@@ -491,7 +596,7 @@ export default function PostDetails() {
               <button
                 type="button"
                 onClick={handleDiscardChanges}
-                disabled={!hasUnsavedChanges || saving || deleting}
+                disabled={!hasUnsavedChanges || isBusy}
                 className="flex items-center gap-1.5 rounded-lg border border-[#252B3A] bg-[#0B0F17] px-4 py-2.5 text-sm font-medium text-[#A2AEC2] transition hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <RotateCcw size={15} />
@@ -501,9 +606,7 @@ export default function PostDetails() {
               <button
                 type="button"
                 onClick={handleSaveChanges}
-                disabled={
-                  !hasUnsavedChanges || !editText.trim() || saving || deleting
-                }
+                disabled={!hasUnsavedChanges || !editText.trim() || isBusy}
                 className="flex items-center gap-2 rounded-xl bg-white px-5 py-2.5 text-sm font-semibold text-[#090A0E] transition hover:bg-[#D1D5DB] disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {saving ? (

@@ -1,10 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import {
   Search,
   RefreshCw,
-  // Instagram,
-  // Facebook,
-  // Linkedin,
   Globe2,
   CheckCircle2,
   XCircle,
@@ -12,29 +10,37 @@ import {
   Unplug,
   Users,
   Clock,
+  Plus,
+  X,
+  ShieldCheck,
+  RotateCcw,
 } from "lucide-react";
 
 import {
   getSocialAccounts,
+  checkSocialAccountStatus,
   disconnectSocialAccount,
 } from "../../services/socialAccountService";
 
 const filters = ["All Accounts", "Connected", "Disconnected", "Expired"];
 
-// const platformConfig = {
-//   instagram: {
-//     label: "Instagram",
-//     icon: Instagram,
-//   },
-//   facebook: {
-//     label: "Facebook",
-//     icon: Facebook,
-//   },
-//   linkedin: {
-//     label: "LinkedIn",
-//     icon: Linkedin,
-//   },
-// };
+const platformMeta = {
+  instagram: {
+    label: "Instagram",
+    short: "IG",
+    badgeCls: "bg-pink-500/15 text-pink-300 border-pink-500/30",
+  },
+  facebook: {
+    label: "Facebook",
+    short: "FB",
+    badgeCls: "bg-blue-500/15 text-blue-300 border-blue-500/30",
+  },
+  linkedin: {
+    label: "LinkedIn",
+    short: "in",
+    badgeCls: "bg-sky-500/15 text-sky-300 border-sky-500/30",
+  },
+};
 
 const statusStyles = {
   connected: "bg-emerald-500/10 text-emerald-400 border-emerald-500/20",
@@ -43,25 +49,32 @@ const statusStyles = {
 };
 
 export default function SocialAccounts() {
+  const navigate = useNavigate();
+  const location = useLocation();
+
   const [accounts, setAccounts] = useState([]);
   const [activeFilter, setActiveFilter] = useState("All Accounts");
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
+  const [message, setMessage] = useState(location.state?.message || "");
   const [disconnectingId, setDisconnectingId] = useState(null);
+  const [checkingId, setCheckingId] = useState(null);
 
-  // Fetch real accounts from the backend.
+  // Clear router message state after showing once so refresh won't replay it
+  useEffect(() => {
+    if (location.state?.message) {
+      navigate(location.pathname, { replace: true, state: {} });
+    }
+  }, [location, navigate]);
+
   const fetchAccounts = useCallback(async (isRefresh = false) => {
     try {
-      if (isRefresh) {
-        setRefreshing(true);
-      } else {
-        setLoading(true);
-      }
+      if (isRefresh) setRefreshing(true);
+      else setLoading(true);
 
       setError("");
-
       const response = await getSocialAccounts();
 
       if (response?.success) {
@@ -81,20 +94,12 @@ export default function SocialAccounts() {
     fetchAccounts();
   }, [fetchAccounts]);
 
-  // Account statistics.
-  const connectedCount = accounts.filter(
-    (account) => account.status === "connected"
-  ).length;
-
+  const connectedCount = accounts.filter((a) => a.status === "connected").length;
   const disconnectedCount = accounts.filter(
-    (account) => account.status === "disconnected"
+    (a) => a.status === "disconnected"
   ).length;
+  const expiredCount = accounts.filter((a) => a.status === "expired").length;
 
-  const expiredCount = accounts.filter(
-    (account) => account.status === "expired"
-  ).length;
-
-  // Filter and search accounts.
   const filteredAccounts = useMemo(() => {
     return accounts.filter((account) => {
       const matchesFilter =
@@ -109,25 +114,63 @@ export default function SocialAccounts() {
     });
   }, [accounts, activeFilter, search]);
 
-  // Disconnect account.
+  const handleCheckStatus = async (account) => {
+    try {
+      setCheckingId(account._id);
+      setError("");
+      setMessage("");
+
+      const response = await checkSocialAccountStatus(account._id);
+      if (!response?.success || !response?.data) {
+        throw new Error(response?.message || "Failed to check account status.");
+      }
+
+      const info = response.data;
+      setAccounts((prev) =>
+        prev.map((acc) =>
+          acc._id === account._id
+            ? {
+                ...acc,
+                status: info.status,
+                tokenExpiresAt: info.tokenExpiresAt,
+              }
+            : acc
+        )
+      );
+
+      if (info.status === "expired" || info.isTokenExpired) {
+        setError(
+          `Token for "${account.accountName}" has expired. Please reconnect.`
+        );
+      } else {
+        setMessage(
+          `Token for "${account.accountName}" is valid (${info.status}).`
+        );
+      }
+    } catch (err) {
+      setError(err.message || "Failed to check account status.");
+    } finally {
+      setCheckingId(null);
+    }
+  };
+
   const handleDisconnect = async (account) => {
     const confirmed = window.confirm(
       `Are you sure you want to disconnect ${account.accountName}?`
     );
-
     if (!confirmed) return;
 
     try {
       setDisconnectingId(account._id);
       setError("");
+      setMessage("");
 
       const response = await disconnectSocialAccount(account._id);
-
       if (!response?.success) {
         throw new Error(response?.message || "Unable to disconnect account.");
       }
 
-      // Refresh from backend to display the latest account status.
+      setMessage(`${account.accountName} disconnected.`);
       await fetchAccounts(true);
     } catch (err) {
       setError(err.message || "Failed to disconnect account.");
@@ -136,22 +179,10 @@ export default function SocialAccounts() {
     }
   };
 
-  // const getPlatformConfig = (platform) => {
-  //   return (
-  //     platformConfig[platform?.toLowerCase()] || {
-  //       label: platform || "Unknown Platform",
-  //       icon: Globe2,
-  //     }
-  //   );
-  // };
-
   const formatDate = (date) => {
     if (!date) return "Not available";
-
     const parsedDate = new Date(date);
-
     if (Number.isNaN(parsedDate.getTime())) return "Not available";
-
     return parsedDate.toLocaleDateString("en-IN", {
       day: "numeric",
       month: "short",
@@ -159,35 +190,38 @@ export default function SocialAccounts() {
     });
   };
 
-  // Account card.
   const AccountCard = ({ account }) => {
-    // const platform = getPlatformConfig(account.platform);
-    // const PlatformIcon = platform.icon;
+    const meta = platformMeta[account.platform?.toLowerCase()] || {
+      label: account.platform || "Unknown Platform",
+      short: "??",
+      badgeCls: "bg-[#1B2637] text-[#A2AEC2] border-[#252B3A]",
+    };
+
+    const isChecking = checkingId === account._id;
+    const isDisconnecting = disconnectingId === account._id;
 
     return (
       <div className="rounded-xl border border-[#252B3A] bg-[#111722] p-5 transition hover:border-white/30">
         {/* Card Header */}
         <div className="flex items-start justify-between gap-4">
           <div className="flex min-w-0 items-center gap-3">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#252B3A] bg-[#1B2637] text-white">
-              {/* <PlatformIcon size={21} /> */}
+            <div
+              className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border text-sm font-bold ${meta.badgeCls}`}
+            >
+              {meta.short}
             </div>
 
             <div className="min-w-0">
               <h3 className="truncate text-base font-semibold text-white">
                 {account.accountName || "Unnamed Account"}
               </h3>
-
-              <p className="mt-1 text-xs text-[#8491A8]">
-                {/* {platform.label} */}
-              </p>
+              <p className="mt-0.5 text-xs text-[#8491A8]">{meta.label}</p>
             </div>
           </div>
 
           <span
             className={`shrink-0 rounded-full border px-2.5 py-1 text-xs capitalize ${
-              statusStyles[account.status] ||
-              statusStyles.disconnected
+              statusStyles[account.status] || statusStyles.disconnected
             }`}
           >
             {account.status || "Unknown"}
@@ -197,20 +231,14 @@ export default function SocialAccounts() {
         {/* Account Details */}
         <div className="mt-5 space-y-3">
           <div className="flex items-center justify-between gap-3">
-            <span className="text-sm text-[#8491A8]">
-              Account ID
-            </span>
-
+            <span className="text-sm text-[#8491A8]">Account ID</span>
             <span className="max-w-[60%] truncate text-sm text-[#A2AEC2]">
               {account.externalAccountId || "Not available"}
             </span>
           </div>
 
           <div className="flex items-center justify-between gap-3">
-            <span className="text-sm text-[#8491A8]">
-              Account Type
-            </span>
-
+            <span className="text-sm text-[#8491A8]">Account Type</span>
             <span
               className={`rounded-md px-2.5 py-1 text-xs ${
                 account.isSimulated
@@ -223,10 +251,7 @@ export default function SocialAccounts() {
           </div>
 
           <div className="flex items-center justify-between gap-3">
-            <span className="text-sm text-[#8491A8]">
-              Token Expires
-            </span>
-
+            <span className="text-sm text-[#8491A8]">Token Expires</span>
             <span className="text-sm text-[#A2AEC2]">
               {formatDate(account.tokenExpiresAt)}
             </span>
@@ -254,19 +279,48 @@ export default function SocialAccounts() {
             )}
           </div>
 
-          {account.status === "connected" && (
-            <button
-              onClick={() => handleDisconnect(account)}
-              disabled={disconnectingId === account._id}
-              className="flex items-center gap-2 rounded-lg border border-red-500/20 px-3 py-2 text-xs font-medium text-red-400 transition hover:bg-red-500/10 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              <Unplug size={14} />
+          <div className="flex flex-wrap items-center gap-2">
+            {account.status === "connected" ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => handleCheckStatus(account)}
+                  disabled={isChecking || isDisconnecting}
+                  className="flex items-center gap-1.5 rounded-lg border border-[#252B3A] bg-[#0B0F17] px-3 py-2 text-xs font-medium text-[#A2AEC2] transition hover:border-[#3B82F6]/50 hover:text-white disabled:opacity-50"
+                >
+                  {isChecking ? (
+                    <RefreshCw size={13} className="animate-spin" />
+                  ) : (
+                    <ShieldCheck size={14} />
+                  )}
+                  {isChecking ? "Checking..." : "Check Status"}
+                </button>
 
-              {disconnectingId === account._id
-                ? "Disconnecting..."
-                : "Disconnect"}
-            </button>
-          )}
+                <button
+                  type="button"
+                  onClick={() => handleDisconnect(account)}
+                  disabled={isDisconnecting || isChecking}
+                  className="flex items-center gap-1.5 rounded-lg border border-red-500/20 px-3 py-2 text-xs font-medium text-red-400 transition hover:bg-red-500/10 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  <Unplug size={14} />
+                  {isDisconnecting ? "Disconnecting..." : "Disconnect"}
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                onClick={() =>
+                  navigate("/dashboard/social-accounts/connect", {
+                    state: { account },
+                  })
+                }
+                className="flex items-center gap-1.5 rounded-lg bg-white px-3 py-2 text-xs font-semibold text-[#090A0E] transition hover:bg-neutral-200"
+              >
+                <RotateCcw size={13} />
+                Reconnect
+              </button>
+            )}
+          </div>
         </div>
       </div>
     );
@@ -278,24 +332,34 @@ export default function SocialAccounts() {
       <div className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <h1 className="text-2xl font-bold">Social Accounts</h1>
-
           <p className="mt-2 text-sm text-[#8491A8]">
             Manage and monitor your connected social media accounts.
           </p>
         </div>
 
-        <button
-          onClick={() => fetchAccounts(true)}
-          disabled={refreshing || loading}
-          className="flex items-center justify-center gap-2 rounded-xl border border-[#252B3A] bg-[#111722] px-4 py-2.5 text-sm font-medium text-[#A2AEC2] transition hover:border-white/30 hover:text-white disabled:opacity-50"
-        >
-          <RefreshCw
-            size={16}
-            className={refreshing ? "animate-spin" : ""}
-          />
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => fetchAccounts(true)}
+            disabled={refreshing || loading}
+            className="flex items-center justify-center gap-2 rounded-xl border border-[#252B3A] bg-[#111722] px-4 py-2.5 text-sm font-medium text-[#A2AEC2] transition hover:border-white/30 hover:text-white disabled:opacity-50"
+          >
+            <RefreshCw
+              size={16}
+              className={refreshing ? "animate-spin" : ""}
+            />
+            {refreshing ? "Refreshing..." : "Refresh"}
+          </button>
 
-          {refreshing ? "Refreshing..." : "Refresh"}
-        </button>
+          <button
+            type="button"
+            onClick={() => navigate("/dashboard/social-accounts/connect")}
+            className="flex items-center justify-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-[#090A0E] transition hover:bg-neutral-200"
+          >
+            <Plus size={16} />
+            Connect Account
+          </button>
+        </div>
       </div>
 
       {/* Statistics */}
@@ -305,7 +369,6 @@ export default function SocialAccounts() {
             <p className="text-sm text-[#8491A8]">Total Accounts</p>
             <Users size={19} className="text-blue-400" />
           </div>
-
           <h2 className="mt-3 text-2xl font-bold">
             {loading ? "—" : accounts.length}
           </h2>
@@ -316,7 +379,6 @@ export default function SocialAccounts() {
             <p className="text-sm text-[#8491A8]">Connected</p>
             <CheckCircle2 size={19} className="text-emerald-400" />
           </div>
-
           <h2 className="mt-3 text-2xl font-bold">
             {loading ? "—" : connectedCount}
           </h2>
@@ -327,7 +389,6 @@ export default function SocialAccounts() {
             <p className="text-sm text-[#8491A8]">Disconnected</p>
             <XCircle size={19} className="text-gray-400" />
           </div>
-
           <h2 className="mt-3 text-2xl font-bold">
             {loading ? "—" : disconnectedCount}
           </h2>
@@ -338,7 +399,6 @@ export default function SocialAccounts() {
             <p className="text-sm text-[#8491A8]">Expired Tokens</p>
             <Clock size={19} className="text-red-400" />
           </div>
-
           <h2 className="mt-3 text-2xl font-bold">
             {loading ? "—" : expiredCount}
           </h2>
@@ -368,7 +428,6 @@ export default function SocialAccounts() {
             size={16}
             className="absolute top-1/2 left-3 -translate-y-1/2 text-[#8491A8]"
           />
-
           <input
             type="text"
             placeholder="Search accounts..."
@@ -379,11 +438,27 @@ export default function SocialAccounts() {
         </div>
       </div>
 
+      {/* Success Banner */}
+      {message && (
+        <div className="mb-5 flex items-center justify-between gap-3 rounded-xl border border-emerald-500/20 bg-emerald-500/10 p-4 text-sm text-emerald-400">
+          <span className="flex items-center gap-2">
+            <CheckCircle2 size={17} />
+            {message}
+          </span>
+          <button
+            type="button"
+            onClick={() => setMessage("")}
+            className="text-emerald-400/80 hover:text-emerald-300"
+          >
+            <X size={16} />
+          </button>
+        </div>
+      )}
+
       {/* Error State */}
       {error && (
         <div className="mb-5 flex items-center justify-between gap-3 rounded-xl border border-red-500/20 bg-red-500/10 p-4 text-sm text-red-400">
           <span>{error}</span>
-
           <button
             onClick={() => fetchAccounts()}
             className="shrink-0 font-medium underline"
@@ -424,11 +499,20 @@ export default function SocialAccounts() {
 
           <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-[#8491A8]">
             {accounts.length === 0
-              ? "Your connected social media accounts will appear here once they have been added."
+              ? "Connect a real Instagram/Facebook account or add a simulated test account to start publishing."
               : "Try changing the selected filter or search for another account."}
           </p>
 
-          {accounts.length > 0 && (
+          {accounts.length === 0 ? (
+            <button
+              type="button"
+              onClick={() => navigate("/dashboard/social-accounts/connect")}
+              className="mt-5 inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-[#090A0E] transition hover:bg-neutral-200"
+            >
+              <Plus size={16} />
+              Connect Your First Account
+            </button>
+          ) : (
             <button
               onClick={() => {
                 setActiveFilter("All Accounts");

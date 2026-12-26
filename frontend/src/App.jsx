@@ -20,6 +20,7 @@ import CampaignDetails from "./Pages/dashboard/CampaignDetails";
 import EditCampaign from "./Pages/dashboard/EditCampaign";
 import Profile from "./Pages/dashboard/Profile";
 import PostDetails from "./Pages/dashboard/PostDetails";
+import ConnectSocialAccount from "./Pages/dashboard/ConnectSocialAccount";
 
 import DashboardLayout from "./layouts/DashboardLayout";
 
@@ -56,6 +57,7 @@ export default function App() {
           <Route path="approvals" element={<Approvals />} />
           <Route path="approvals/:postId" element={<PostDetails />} />
           <Route path="social-accounts" element={<SocialAccounts />} />
+          <Route path="social-accounts/connect" element={<ConnectSocialAccount/>} />
           <Route path="calendar" element={<Calendar />} />
           <Route path="analytics" element={<Analytics />} />
           <Route path="settings" element={<Settings />} />

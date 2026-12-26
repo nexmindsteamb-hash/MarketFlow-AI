@@ -6,11 +6,27 @@ import {
   Send,
   Clock,
   RefreshCw,
+  CheckCircle,
 } from "lucide-react";
 
 import StatCard from "../../components/dashboard/StatCard";
 import { getCampaigns } from "../../services/campaignService";
 import { getPosts } from "../../services/postService";
+
+// Handles both direct arrays and common API response structures.
+const extractList = (response) => {
+  if (Array.isArray(response)) return response;
+  if (Array.isArray(response?.data)) return response.data;
+  if (Array.isArray(response?.data?.posts)) return response.data.posts;
+  if (Array.isArray(response?.posts)) return response.posts;
+  if (Array.isArray(response?.items)) return response.items;
+
+  return [];
+};
+
+// Normalize status values before comparing them.
+const normalizeStatus = (status) =>
+  String(status || "").trim().toLowerCase().replace(/[\s-]+/g, "_");
 
 export default function Dashboard() {
   const navigate = useNavigate();
@@ -20,17 +36,18 @@ export default function Dashboard() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  // Fetch campaigns from backend
   const fetchDashboardData = useCallback(async () => {
     try {
       setLoading(true);
       setError("");
 
-      const campaignsData = await getCampaigns();
-      const postsData = await getPosts();
+      const [campaignsData, postsData] = await Promise.all([
+        getCampaigns(),
+        getPosts(),
+      ]);
 
-      setCampaigns(Array.isArray(campaignsData) ? campaignsData : []);
-      setPosts(Array.isArray(postsData) ? postsData : []);
+      setCampaigns(extractList(campaignsData));
+      setPosts(extractList(postsData));
     } catch (err) {
       setError(err.message || "Failed to load dashboard data.");
     } finally {
@@ -42,11 +59,10 @@ export default function Dashboard() {
     fetchDashboardData();
   }, [fetchDashboardData]);
 
-  // Filter and sort active campaigns
+  // Active campaigns
   const activeCampaigns = campaigns
     .filter(
-      (campaign) =>
-        campaign.status?.toLowerCase() === "active"
+      (campaign) => normalizeStatus(campaign.status) === "active"
     )
     .sort(
       (a, b) =>
@@ -54,10 +70,15 @@ export default function Dashboard() {
         new Date(a.createdAt || 0)
     );
 
-  const publishedPosts = posts.filter((post) => post.status?.toLowerCase() === "published");
-  const draftPosts = posts.filter((post) => post.status?.toLowerCase() === "draft");
+  // Post statistics
+  const draftPosts = posts.filter(
+    (post) => normalizeStatus(post.status) === "draft"
+  );
 
-  // Dashboard statistics
+  const publishedPosts = posts.filter(
+    (post) => normalizeStatus(post.status) === "published"
+  );
+
   const statistics = [
     {
       title: "Total Campaigns",
@@ -70,9 +91,9 @@ export default function Dashboard() {
     },
     {
       title: "Generated Content",
-      value: "—",
+      value: loading ? "..." : 0,
       change: null,
-      description: "Awaiting posts API",
+      description: "Total created posts",
       icon: FileText,
       iconColor: "text-purple-400",
       iconBg: "bg-purple-500/10",
@@ -81,7 +102,7 @@ export default function Dashboard() {
       title: "Published Posts",
       value: loading ? "..." : publishedPosts.length,
       change: null,
-      description: "Awaiting posts API",
+      description: "Successfully published posts",
       icon: Send,
       iconColor: "text-emerald-400",
       iconBg: "bg-emerald-500/10",
@@ -90,14 +111,13 @@ export default function Dashboard() {
       title: "Draft Posts",
       value: loading ? "..." : draftPosts.length,
       change: null,
-      description: "Awaiting posts API",
+      description: "Posts saved as drafts",
       icon: Clock,
       iconColor: "text-amber-400",
       iconBg: "bg-amber-500/10",
     },
   ];
 
-  // Format campaign creation date
   const formatDate = (date) => {
     if (!date) return "Date unavailable";
 
@@ -110,7 +130,6 @@ export default function Dashboard() {
 
   return (
     <div>
-
       {/* Performance Overview */}
       <section className="mb-8">
         <div className="mb-5">
@@ -123,7 +142,7 @@ export default function Dashboard() {
           </p>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
           {statistics.map((stat) => (
             <StatCard key={stat.title} {...stat} />
           ))}
@@ -147,7 +166,7 @@ export default function Dashboard() {
             onClick={() => navigate("/dashboard/campaigns")}
             className="w-fit text-sm font-medium text-white/70 transition hover:text-white"
           >
-            View All{campaigns.length > 0 && `(${campaigns.length})`}
+            View All {campaigns.length > 0 && `(${campaigns.length})`}
           </button>
         </div>
 
@@ -181,11 +200,11 @@ export default function Dashboard() {
             {activeCampaigns.length > 0 ? (
               activeCampaigns.map((campaign) => (
                 <button
-                  key={campaign._id}
+                  key={campaign._id || campaign.id}
                   type="button"
                   onClick={() =>
                     navigate(
-                      `/dashboard/campaigns/${campaign._id}`
+                      `/dashboard/campaigns/${campaign._id || campaign.id}`
                     )
                   }
                   className="flex w-full flex-col gap-3 rounded-xl border border-[#252B3A] bg-[#111722] p-5 text-left transition hover:border-[#3B82F6]/50 sm:flex-row sm:items-center sm:justify-between"
