@@ -23,3 +23,12 @@ export const rejectCompanyContent = async (id) => {
   });
   return response.data;
 };
+
+export const importCompanyContents = async (items) => {
+  const response = await apiRequest("/api/company-content/import", {
+    method: "POST",
+    body: JSON.stringify({ items }),
+  });
+
+  return response.data;
+};

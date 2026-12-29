@@ -1,19 +1,15 @@
+
 import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import {
   ArrowLeft,
   ExternalLink,
-  CalendarDays,
   RefreshCw,
   Image as ImageIcon,
   FileText,
 } from "lucide-react";
 
-import {
-  getCompanyContentById,
-  approveCompanyContent,
-  rejectCompanyContent,
-} from "../../services/companyContentService";
+import { getCompanyContentById } from "../../services/companyContentService";
 import CompanyContentActions from "../../components/companyData/CompanyContentActions";
 
 export default function CompanyDataDetails() {
@@ -51,7 +47,13 @@ export default function CompanyDataDetails() {
   const formatDate = (date) => {
     if (!date) return "Not available";
 
-    return new Date(date).toLocaleDateString("en-IN", {
+    const parsedDate = new Date(date);
+
+    if (Number.isNaN(parsedDate.getTime())) {
+      return "Not available";
+    }
+
+    return parsedDate.toLocaleDateString("en-IN", {
       day: "numeric",
       month: "long",
       year: "numeric",
@@ -65,6 +67,7 @@ export default function CompanyDataDetails() {
     if (image && typeof image === "object") {
       return image.url || image.imageUrl || image.src || "";
     }
+
     return "";
   };
 
@@ -126,25 +129,23 @@ export default function CompanyDataDetails() {
 
         {/* LEFT: Content Information */}
         <div className="space-y-6 rounded-xl border border-[#252B3A] bg-[#111722] p-6">
-            <div className="mb-3 flex items-center justify-between gap-3">
-                <div>
-                    {/* <p className="mb-2 text-xs font-medium uppercase tracking-wider text-[#71809A]">
-                    Content Title
-                    </p> */}
 
-                    <h2 className="text-xl font-semibold text-white">
-                    {content.title || "Untitled Content"}
-                    </h2>
-                </div>
-                <span
-                    className={`rounded-full px-4 py-2 text-sm font-medium capitalize ${
-                    statusStyles[content.status] ||
-                    "bg-[#1B2637] text-[#A2AEC2]"
-                    }`}
-                >
-                    {content.status || "Unknown"}
-                </span>
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <div>
+              <h2 className="text-xl font-semibold text-white">
+                {content.title || "Untitled Content"}
+              </h2>
             </div>
+
+            <span
+              className={`rounded-full px-4 py-2 text-sm font-medium capitalize ${
+                statusStyles[content.status] ||
+                "bg-[#1B2637] text-[#A2AEC2]"
+              }`}
+            >
+              {content.status || "Unknown"}
+            </span>
+          </div>
 
           <div className="flex flex-wrap items-center gap-3">
             <span className="rounded-md bg-[#1B2637] px-3 py-1.5 text-xs capitalize text-[#A2AEC2]">
@@ -152,6 +153,7 @@ export default function CompanyDataDetails() {
             </span>
           </div>
 
+          {/* Content Description */}
           <div className="border-t border-[#252B3A] pt-5">
             <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold text-white">
               <FileText size={17} />
@@ -204,27 +206,34 @@ export default function CompanyDataDetails() {
             </div>
           </div>
 
-            {/* Approval Actions */}
-            {content.status === "pending" && (
-            <div className="rounded-xl border border-[#252B3A] bg-[#111722] p-5">
-                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          {/* Approval Actions */}
+          {content.status === "pending" && (
+            <div className="rounded-xl border border-[#252B3A] bg-[#0C0F17] p-5">
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <h3 className="text-sm font-semibold text-white">
+                    Review Company Content
+                  </h3>
 
-                <p className="mt-1 text-xs text-[#8491A8]">
+                  <p className="mt-1 text-xs text-[#8491A8]">
                     Review this information before approving it for AI content generation.
-                </p>
-                <CompanyContentActions
-                    contentId={content._id}
-                    status={content.status}
-                    onStatusChange={(newStatus) => {
-                    setContent((prev) => ({
-                        ...prev,
-                        status: newStatus,
-                    }));
-                    }}
-                />
+                  </p>
                 </div>
+
+                <CompanyContentActions
+                  contentId={content._id}
+                  status={content.status}
+                  onStatusChange={(newStatus) => {
+                    setContent((prev) => ({
+                      ...prev,
+                      status: newStatus,
+                    }));
+                  }}
+                />
+              </div>
             </div>
-            )}
+          )}
+
           {/* Record Information */}
           <div className="border-t border-[#252B3A] pt-5">
             <h3 className="mb-4 text-sm font-semibold text-white">
@@ -232,6 +241,7 @@ export default function CompanyDataDetails() {
             </h3>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+
               <div>
                 <p className="text-xs text-[#71809A]">
                   Created At
@@ -267,6 +277,7 @@ export default function CompanyDataDetails() {
                   {content.editedByAdmin ? "Yes" : "No"}
                 </p>
               </div>
+
             </div>
           </div>
         </div>
@@ -294,12 +305,12 @@ export default function CompanyDataDetails() {
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">
               {images.map((image, index) => (
                 <div
-                  key={index}
+                  key={`${image}-${index}`}
                   className="overflow-hidden rounded-lg border border-[#252B3A] bg-[#0C0F17]"
                 >
                   <img
                     src={image}
-                    alt={`${content.title} - Image ${index + 1}`}
+                    alt={`${content.title || "Company content"} - Image ${index + 1}`}
                     className="h-48 w-full object-cover transition duration-300 hover:scale-105"
                     onError={(e) => {
                       e.currentTarget.style.display = "none";

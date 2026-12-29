@@ -1,7 +1,7 @@
+
 import { NavLink, useNavigate } from "react-router-dom";
 import { useState, useEffect, useRef } from "react";
 import { logoutUser } from "../../services/authService";
-import {useOutletContext} from "react-router-dom";
 
 import {
   LayoutDashboard,
@@ -113,7 +113,7 @@ export default function Sidebar({ user, loadingUser }) {
     };
   }, []);
 
-  const currUser = user || "User";
+  const currUser = user || {};
   const userName = currUser?.name || "Username";
 
   const userInitials = userName
@@ -144,35 +144,37 @@ export default function Sidebar({ user, loadingUser }) {
   // Navigate to menu pages
   const handleMenuNavigation = (path) => {
     setMenuOpen(false);
-    console.log(path);
     navigate(path);
   };
 
   return (
-    <aside className="flex h-screen w-[270px] shrink-0 flex-col border-r border-[#252B3A] bg-[#0C0F17] text-white">
+    <aside className="flex h-screen w-[76px] md:w-[270px] shrink-0 flex-col border-r border-[#252B3A] bg-[#0C0F17] text-white transition-all duration-300">
 
       {/* Brand */}
-      <div className="flex h-[82px] shrink-0 items-center justify-between border-b border-[#252B3A] px-5">
+      <div className="flex h-[82px] shrink-0 items-center justify-center border-b border-[#252B3A] px-2 md:justify-start md:px-5">
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white text-xl font-extrabold text-black">
-            M 
+
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-xl font-extrabold text-black">
+            M
           </div>
 
-          <div>
+          <div className="hidden whitespace-nowrap md:block">
             <h1 className="text-base font-bold tracking-tight">
               MarketFlow <span className="text-blue-400">AI</span>
             </h1>
           </div>
+
         </div>
       </div>
 
       {/* Navigation */}
-      <nav className="flex-1 space-y-7 overflow-y-auto px-4 py-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <nav className="flex-1 space-y-7 overflow-y-auto px-2 py-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:px-4">
 
         {navigation.map((group) => (
           <div key={group.section}>
 
-            <p className="mb-2 px-2 text-[12px] font-semibold tracking-[0.12em] text-[#71809A]">
+            {/* Section Heading */}
+            <p className="mb-2 hidden px-2 text-[12px] font-semibold tracking-[0.12em] text-[#71809A] md:block">
               {group.section}
             </p>
 
@@ -186,8 +188,9 @@ export default function Sidebar({ user, loadingUser }) {
                     key={item.path}
                     to={item.path}
                     end={item.path === "/dashboard"}
+                    title={item.name}
                     className={({ isActive }) =>
-                      `group flex min-h-[42px] items-center justify-between rounded-lg px-3 py-2.5 transition-all duration-200 ${
+                      `group flex min-h-[42px] items-center justify-center rounded-lg px-2 py-2.5 transition-all duration-200 md:justify-start md:px-3 ${
                         isActive
                           ? "bg-[#202635] text-white"
                           : "text-[#A2AEC2] hover:bg-[#171D29] hover:text-white"
@@ -195,23 +198,24 @@ export default function Sidebar({ user, loadingUser }) {
                     }
                   >
                     {({ isActive }) => (
-                      <>
-                        <div className="flex items-center gap-3">
-                          <Icon
-                            size={17}
-                            strokeWidth={1.8}
-                            className={
-                              isActive
-                                ? "text-white"
-                                : "text-[#8491A8] group-hover:text-white"
-                            }
-                          />
+                      <div className="flex items-center gap-3">
 
-                          <span className="text-[14px] font-medium">
-                            {item.name}
-                          </span>
-                        </div>
-                      </>
+                        <Icon
+                          size={19}
+                          strokeWidth={1.8}
+                          className={
+                            isActive
+                              ? "text-white"
+                              : "text-[#8491A8] group-hover:text-white"
+                          }
+                        />
+
+                        {/* Navigation Label */}
+                        <span className="hidden whitespace-nowrap text-[14px] font-medium md:block">
+                          {item.name}
+                        </span>
+
+                      </div>
                     )}
                   </NavLink>
                 );
@@ -225,16 +229,19 @@ export default function Sidebar({ user, loadingUser }) {
       {/* User Profile & Dropdown */}
       <div
         ref={menuRef}
-        className="relative shrink-0 border-t border-[#252B3A] p-4"
+        className="relative shrink-0 border-t border-[#252B3A] p-2 md:p-4"
       >
+
         {/* Dropdown Menu */}
         {menuOpen && (
-          <div className="absolute bottom-[calc(100%-8px)] left-3 right-3 z-50 overflow-hidden rounded-2xl border border-[#303747] bg-[#171B25] p-2 shadow-[0_12px_40px_rgba(0,0,0,0.5)] animate-in fade-in slide-in-from-bottom-2 duration-200">
+          <div className="absolute bottom-[calc(100%-8px)] left-2 right-2 z-50 overflow-hidden rounded-2xl border border-[#303747] bg-[#171B25] p-2 shadow-[0_12px_40px_rgba(0,0,0,0.5)] animate-in fade-in slide-in-from-bottom-2 duration-200 md:left-3 md:right-3">
 
             {/* Profile */}
             <button
               type="button"
-              onClick={() => handleMenuNavigation("/dashboard/profile")}
+              onClick={() =>
+                handleMenuNavigation("/dashboard/profile")
+              }
               className="flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left text-[#A2AEC2] transition hover:bg-[#252B38] hover:text-white"
             >
               <UserRound size={19} strokeWidth={1.8} />
@@ -243,20 +250,6 @@ export default function Sidebar({ user, loadingUser }) {
                 Profile
               </span>
             </button>
-
-            {/* Account */}
-            {/* <button
-              type="button"
-              onClick={() => handleMenuNavigation("/dashboard/settings")}
-              className="flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left text-[#A2AEC2] transition hover:bg-[#252B38] hover:text-white"
-            >
-              <Settings size={19} strokeWidth={1.8} />
-
-              <span className="flex-1 text-sm font-medium">
-                Settings
-              </span>
-
-            </button> */}
 
             {/* Divider */}
             <div className="my-2 border-t border-[#303747]" />
@@ -278,13 +271,15 @@ export default function Sidebar({ user, loadingUser }) {
         )}
 
         {/* User Profile Card */}
-        <div className="flex items-center gap-3 rounded-xl border border-[#252B3A] bg-[#111722] p-2.5">
+        <div className="flex items-center justify-center gap-2 rounded-xl border border-[#252B3A] bg-[#111722] p-2 md:justify-start md:gap-3 md:p-2.5">
 
+          {/* User Avatar */}
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#47536B] bg-white text-xs font-bold text-black">
             {loadingUser ? "..." : userInitials}
           </div>
 
-          <div className="min-w-0 flex-1">
+          {/* Username */}
+          <div className="hidden min-w-0 flex-1 md:block">
             <p className="truncate text-[13px] font-semibold text-white">
               {loadingUser ? "Loading..." : userName}
             </p>
@@ -311,8 +306,8 @@ export default function Sidebar({ user, loadingUser }) {
               }`}
             />
           </button>
-        </div>
 
+        </div>
       </div>
     </aside>
   );

@@ -14,18 +14,18 @@ export default function Navbar() {
 
         {/* Search Bar - Left */}
         <div className="relative min-w-0 w-64 md:w-100">
-          <Search
+          {/* <Search
             size={18}
             className="absolute left-3 top-1/2 -translate-y-1/2 text-[#71809A]"
-          />
+          /> */}
 
-          <input
+          {/* <input
             type="text"
             placeholder="Search services, campaigns, AI posts...."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="w-full rounded-xl border border-[#252B3A] bg-[#111722] py-2.5 pl-10 pr-4 text-sm text-white outline-none transition placeholder:text-[#71809A] focus:border-blue-500"
-          />
+          /> */}
         </div>
 
         {/* Generate Content - Right */}

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 
 import {
   Eye,
@@ -16,6 +16,7 @@ import {
 
 import { getPosts, deletePost } from "../../services/postService";
 import PostApprovalActions from "../../components/post/PostApprovalAction";
+import GeneratedContentReview from "../../components/GeneratedContent/GeneratedContentReview";
 
 const filters = [
   { label: "All", value: "all" },
@@ -85,6 +86,8 @@ const getHashtags = (hashtags) => {
 export default function Approvals() {
   const navigate = useNavigate();
   const [posts, setPosts] = useState([]);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tab = searchParams.get("tab") === "content" ? "content" : "posts";
 
   const [activeFilter, setActiveFilter] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
@@ -360,164 +363,196 @@ export default function Approvals() {
         </div>
 
         {/* Refresh */}
-        <button
-          type="button"
-          onClick={() => fetchPosts(true)}
-          disabled={refreshing || loading}
-          className="flex items-center justify-center gap-2 rounded-xl border border-[#252B3A] bg-[#111722] px-4 py-2.5 text-sm font-medium text-[#A2AEC2] transition hover:border-white/30 hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          <RefreshCw size={16} className={refreshing ? "animate-spin" : ""} />
-          {refreshing ? "Refreshing..." : "Refresh"}
-        </button>
+        {tab === "posts" && (
+          <button
+            type="button"
+            onClick={() => fetchPosts(true)}
+            disabled={refreshing || loading}
+            className="flex items-center justify-center gap-2 rounded-xl border border-[#252B3A] bg-[#111722] px-4 py-2.5 text-sm font-medium text-[#A2AEC2] transition hover:border-white/30 hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <RefreshCw size={16} className={refreshing ? "animate-spin" : ""} />
+            {refreshing ? "Refreshing..." : "Refresh"}
+          </button>
+        )}
       </div>
 
-      {/* Statistics */}
-      <div className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {statistics.map((stat) => {
-          const Icon = stat.icon;
+      {/* Pipeline stage tabs */}
+      <div className="mb-6 flex gap-2">
+        {[
+          ["content", "1. Generated Content"],
+          ["posts", "2. Posts"],
+        ].map(([value, label]) => (
+          <button
+            key={value}
+            type="button"
+            onClick={() => setSearchParams({ tab: value })}
+            className={`rounded-lg px-4 py-2 text-sm font-medium ${
+              tab === value
+                ? "bg-white text-[#090A0E]"
+                : "bg-[#191E2B] text-[#A2AEC2]"
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
 
-          return (
-            <div
-              key={stat.title}
-              className="rounded-xl border border-[#252B3A] bg-[#111722] p-5"
-            >
-              <div className="flex items-center justify-between">
-                <p className="text-sm text-[#8491A8]">{stat.title}</p>
-                <Icon size={19} className={stat.color} />
+      {tab === "content" ? (
+        <GeneratedContentReview />
+      ) : (
+        <>
+          {/* Statistics */}
+          <div className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            {statistics.map((stat) => {
+              const Icon = stat.icon;
+
+              return (
+                <div
+                  key={stat.title}
+                  className="rounded-xl border border-[#252B3A] bg-[#111722] p-5"
+                >
+                  <div className="flex items-center justify-between">
+                    <p className="text-sm text-[#8491A8]">{stat.title}</p>
+                    <Icon size={19} className={stat.color} />
+                  </div>
+
+                  <h3 className={`mt-2 text-2xl font-bold ${stat.color}`}>
+                    {loading ? "—" : stat.value.toString().padStart(2, "0")}
+                  </h3>
+
+                  <p className="mt-1 text-xs text-[#8491A8]">
+                    {stat.description}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Filters and Search */}
+          <div className="mb-7 flex flex-col gap-3 rounded-2xl border border-[#252B3A] bg-[#11141D] p-3 sm:flex-row sm:items-center sm:justify-between">
+            {/* Filter Tabs */}
+            <div className="flex flex-wrap items-center gap-2">
+              {filters.map((filter) => (
+                <button
+                  key={filter.value}
+                  onClick={() => setActiveFilter(filter.value)}
+                  className={`flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-all duration-200 ${
+                    activeFilter === filter.value
+                      ? "bg-white text-[#090A0E]"
+                      : "bg-[#191E2B] text-[#A2AEC2] hover:bg-[#252B3A] hover:text-white"
+                  }`}
+                >
+                  {filter.label}
+                  <span
+                    className={`text-xs ${
+                      activeFilter === filter.value
+                        ? "text-[#475569]"
+                        : "text-[#71809A]"
+                    }`}
+                  >
+                    ({getFilterCount(filter.value)})
+                  </span>
+                </button>
+              ))}
+            </div>
+
+            {/* Search */}
+            <div className="relative w-full sm:w-64">
+              <Search
+                size={17}
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-[#71809A]"
+              />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search posts..."
+                className="w-full rounded-xl border border-[#252B3A] bg-[#191E2B] py-2 pl-10 pr-4 text-sm text-white outline-none transition placeholder:text-[#71809A] focus:border-[#47536B]"
+              />
+            </div>
+          </div>
+
+          {/* Posts Heading */}
+          <div className="mb-4 flex items-center justify-between">
+            <h2 className="text-base font-semibold text-white">
+              {filters.find((filter) => filter.value === activeFilter)?.label}{" "}
+              Posts
+            </h2>
+
+            <p className="text-xs text-[#8491A8]">
+              {loading ? "Loading..." : `${filteredPosts.length} posts found`}
+            </p>
+          </div>
+
+          {/* Success Banner */}
+          {message && (
+            <div className="mb-5 flex items-center justify-between gap-3 rounded-xl border border-emerald-500/20 bg-emerald-500/10 p-4">
+              <div className="flex items-center gap-2 text-sm text-emerald-400">
+                <CheckCircle size={17} />
+                {message}
               </div>
 
-              <h3 className={`mt-2 text-2xl font-bold ${stat.color}`}>
-                {loading ? "—" : stat.value.toString().padStart(2, "0")}
-              </h3>
-
-              <p className="mt-1 text-xs text-[#8491A8]">{stat.description}</p>
-            </div>
-          );
-        })}
-      </div>
-
-      {/* Filters and Search */}
-      <div className="mb-7 flex flex-col gap-3 rounded-2xl border border-[#252B3A] bg-[#11141D] p-3 sm:flex-row sm:items-center sm:justify-between">
-        {/* Filter Tabs */}
-        <div className="flex flex-wrap items-center gap-2">
-          {filters.map((filter) => (
-            <button
-              key={filter.value}
-              onClick={() => setActiveFilter(filter.value)}
-              className={`flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-all duration-200 ${
-                activeFilter === filter.value
-                  ? "bg-white text-[#090A0E]"
-                  : "bg-[#191E2B] text-[#A2AEC2] hover:bg-[#252B3A] hover:text-white"
-              }`}
-            >
-              {filter.label}
-              <span
-                className={`text-xs ${
-                  activeFilter === filter.value
-                    ? "text-[#475569]"
-                    : "text-[#71809A]"
-                }`}
+              <button
+                type="button"
+                onClick={() => setMessage("")}
+                className="shrink-0 text-emerald-400/80 transition hover:text-emerald-300"
+                title="Dismiss"
               >
-                ({getFilterCount(filter.value)})
-              </span>
-            </button>
-          ))}
-        </div>
+                <X size={16} />
+              </button>
+            </div>
+          )}
 
-        {/* Search */}
-        <div className="relative w-full sm:w-64">
-          <Search
-            size={17}
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-[#71809A]"
-          />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search posts..."
-            className="w-full rounded-xl border border-[#252B3A] bg-[#191E2B] py-2 pl-10 pr-4 text-sm text-white outline-none transition placeholder:text-[#71809A] focus:border-[#47536B]"
-          />
-        </div>
-      </div>
+          {/* Error State */}
+          {error && (
+            <div className="mb-5 flex items-center justify-between gap-3 rounded-xl border border-red-500/20 bg-red-500/10 p-4">
+              <div className="flex items-center gap-2 text-sm text-red-400">
+                <AlertCircle size={17} />
+                {error}
+              </div>
 
-      {/* Posts Heading */}
-      <div className="mb-4 flex items-center justify-between">
-        <h2 className="text-base font-semibold text-white">
-          {filters.find((filter) => filter.value === activeFilter)?.label} Posts
-        </h2>
+              <button
+                type="button"
+                onClick={() => fetchPosts()}
+                className="shrink-0 text-sm font-medium text-white underline"
+              >
+                Try again
+              </button>
+            </div>
+          )}
 
-        <p className="text-xs text-[#8491A8]">
-          {loading ? "Loading..." : `${filteredPosts.length} posts found`}
-        </p>
-      </div>
+          {/* Loading State */}
+          {loading ? (
+            <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+              {[1, 2, 3, 4].map((item) => (
+                <div
+                  key={item}
+                  className="h-56 animate-pulse rounded-xl border border-[#252B3A] bg-[#111722]"
+                />
+              ))}
+            </div>
+          ) : filteredPosts.length > 0 ? (
+            /* Approval Cards */
+            <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+              {filteredPosts.map((post) => (
+                <ApprovalCard key={post._id} post={post} />
+              ))}
+            </div>
+          ) : (
+            /* Empty State */
+            <div className="rounded-xl border border-[#252B3A] bg-[#111722] p-10 text-center">
+              <FileText size={32} className="mx-auto text-[#71809A]" />
 
-      {/* Success Banner */}
-      {message && (
-        <div className="mb-5 flex items-center justify-between gap-3 rounded-xl border border-emerald-500/20 bg-emerald-500/10 p-4">
-          <div className="flex items-center gap-2 text-sm text-emerald-400">
-            <CheckCircle size={17} />
-            {message}
-          </div>
+              <h3 className="mt-4 font-semibold text-white">No posts found</h3>
 
-          <button
-            type="button"
-            onClick={() => setMessage("")}
-            className="shrink-0 text-emerald-400/80 transition hover:text-emerald-300"
-            title="Dismiss"
-          >
-            <X size={16} />
-          </button>
-        </div>
-      )}
-
-      {/* Error State */}
-      {error && (
-        <div className="mb-5 flex items-center justify-between gap-3 rounded-xl border border-red-500/20 bg-red-500/10 p-4">
-          <div className="flex items-center gap-2 text-sm text-red-400">
-            <AlertCircle size={17} />
-            {error}
-          </div>
-
-          <button
-            type="button"
-            onClick={() => fetchPosts()}
-            className="shrink-0 text-sm font-medium text-white underline"
-          >
-            Try again
-          </button>
-        </div>
-      )}
-
-      {/* Loading State */}
-      {loading ? (
-        <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-          {[1, 2, 3, 4].map((item) => (
-            <div
-              key={item}
-              className="h-56 animate-pulse rounded-xl border border-[#252B3A] bg-[#111722]"
-            />
-          ))}
-        </div>
-      ) : filteredPosts.length > 0 ? (
-        /* Approval Cards */
-        <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-          {filteredPosts.map((post) => (
-            <ApprovalCard key={post._id} post={post} />
-          ))}
-        </div>
-      ) : (
-        /* Empty State */
-        <div className="rounded-xl border border-[#252B3A] bg-[#111722] p-10 text-center">
-          <FileText size={32} className="mx-auto text-[#71809A]" />
-
-          <h3 className="mt-4 font-semibold text-white">No posts found</h3>
-
-          <p className="mt-2 text-sm text-[#8491A8]">
-            {searchQuery
-              ? "Try searching with a different keyword."
-              : "There are no posts available in this category yet."}
-          </p>
-        </div>
+              <p className="mt-2 text-sm text-[#8491A8]">
+                {searchQuery
+                  ? "Try searching with a different keyword."
+                  : "There are no posts available in this category yet."}
+              </p>
+            </div>
+          )}
+        </>
       )}
     </div>
   );

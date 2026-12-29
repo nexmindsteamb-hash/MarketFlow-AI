@@ -15,6 +15,11 @@ import {
   ShieldCheck,
   RotateCcw,
 } from "lucide-react";
+import {
+  FaInstagram,
+  FaFacebook,
+  FaLinkedin,
+} from "react-icons/fa";
 
 import {
   getSocialAccounts,
@@ -27,21 +32,20 @@ const filters = ["All Accounts", "Connected", "Disconnected", "Expired"];
 const platformMeta = {
   instagram: {
     label: "Instagram",
-    short: "IG",
-    badgeCls: "bg-pink-500/15 text-pink-300 border-pink-500/30",
+    Icon: FaInstagram,
+    badgeCls: "text-pink-400 border-pink-500/30",
   },
   facebook: {
     label: "Facebook",
-    short: "FB",
-    badgeCls: "bg-blue-500/15 text-blue-300 border-blue-500/30",
+    Icon: FaFacebook,
+    badgeCls: "text-blue-400 border-blue-500/30",
   },
   linkedin: {
     label: "LinkedIn",
-    short: "in",
-    badgeCls: "bg-sky-500/15 text-sky-300 border-sky-500/30",
+    Icon: FaLinkedin,
+    badgeCls: "text-sky-400 border-sky-500/30",
   },
 };
-
 const statusStyles = {
   connected: "bg-emerald-500/10 text-emerald-400 border-emerald-500/20",
   disconnected: "bg-gray-500/10 text-gray-400 border-gray-500/20",
@@ -193,7 +197,7 @@ export default function SocialAccounts() {
   const AccountCard = ({ account }) => {
     const meta = platformMeta[account.platform?.toLowerCase()] || {
       label: account.platform || "Unknown Platform",
-      short: "??",
+      Icon: Globe2,
       badgeCls: "bg-[#1B2637] text-[#A2AEC2] border-[#252B3A]",
     };
 
@@ -206,9 +210,9 @@ export default function SocialAccounts() {
         <div className="flex items-start justify-between gap-4">
           <div className="flex min-w-0 items-center gap-3">
             <div
-              className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border text-sm font-bold ${meta.badgeCls}`}
+              className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border ${meta.badgeCls}`}
             >
-              {meta.short}
+              <meta.Icon size={23} />
             </div>
 
             <div className="min-w-0">

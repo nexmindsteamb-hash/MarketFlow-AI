@@ -13,6 +13,22 @@ import {
   getCampaigns,
   deleteCampaign,
 } from "../../services/campaignService";
+import { getPosts } from "../../services/postService";
+
+// Extra statuses listed under the progress bar (published is already shown above it).
+const OTHER_STATUSES = ["draft", "approved", "scheduled", "publishing", "failed", "cancelled"];
+
+// { campaignId: { total, published, scheduled, ... } }
+const countByCampaign = (posts) =>
+  posts.reduce((result, post) => {
+    // GET /api/posts returns campaign as { _id, name }.
+    const id = post.campaign?._id || post.campaign;
+    if (!id) return result;
+    result[id] ??= { total: 0 };
+    result[id].total += 1;
+    result[id][post.status] = (result[id][post.status] || 0) + 1;
+    return result;
+  }, {});
 
 const filters = [
   { label: "All Campaigns", value: "All" },
@@ -30,6 +46,10 @@ export default function Campaigns() {
   const [campaigns, setCampaigns] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+
+  // Post counts per campaign (null = not loaded)
+  const [postStats, setPostStats] = useState(null);
+  const [statsError, setStatsError] = useState("");
 
   // Delete states
   const [deleteTarget, setDeleteTarget] = useState(null);
@@ -51,9 +71,25 @@ export default function Campaigns() {
     }
   }, []);
 
+  // Loaded separately so campaigns still show if this request fails.
+  const fetchPostStats = useCallback(async () => {
+    try {
+      setStatsError("");
+      const response = await getPosts();
+      if (!response?.success) {
+        throw new Error(response?.message || "Failed to fetch posts.");
+      }
+      setPostStats(countByCampaign(response.data || []));
+    } catch (err) {
+      setPostStats(null);
+      setStatsError(err.message || "Failed to fetch posts.");
+    }
+  }, []);
+
   useEffect(() => {
     fetchCampaigns();
-  }, [fetchCampaigns]);
+    fetchPostStats();
+  }, [fetchCampaigns, fetchPostStats]);
 
   // Get campaign status
   const getStatus = (campaign) =>
@@ -104,41 +140,6 @@ export default function Campaigns() {
         new Date(b.createdAt || 0) -
         new Date(a.createdAt || 0)
     );
-
-  // Get post statistics
-  const getPostStats = (campaign) => {
-    const posts = Array.isArray(campaign.posts)
-      ? campaign.posts
-      : [];
-
-    const totalValue =
-      campaign.totalPosts ??
-      campaign.postCount ??
-      campaign.postsCount ??
-      posts.length;
-
-    const total = Math.max(0, Number(totalValue) || 0);
-
-    const publishedValue =
-      campaign.publishedPostCount ??
-      campaign.publishedCount;
-
-    const published =
-      publishedValue != null
-        ? Math.max(0, Number(publishedValue) || 0)
-        : posts.filter(
-            (post) => post.status?.toLowerCase() === "published"
-          ).length;
-
-    return {
-      total,
-      published,
-      progress:
-        total > 0
-          ? Math.min((published / total) * 100, 100)
-          : 0,
-    };
-  };
 
   // Status badge styling
   const getStatusStyle = (status) => {
@@ -299,6 +300,15 @@ export default function Campaigns() {
         </div>
       )}
 
+      {statsError && (
+        <p className="mt-4 text-sm text-amber-400">
+          Post statistics could not be loaded: {statsError}{" "}
+          <button type="button" onClick={fetchPostStats} className="underline">
+            Retry
+          </button>
+        </p>
+      )}
+
       {/* Campaign Cards */}
       {!loading && !error && (
         <div className="mt-7">
@@ -332,8 +342,10 @@ export default function Campaigns() {
                   ? campaign.platforms.join(", ")
                   : campaign.platforms || "Not selected";
 
-                const { total, published, progress } =
-                  getPostStats(campaign);
+                const stats = postStats && (postStats[campaign._id] || { total: 0 });
+                const total = stats?.total ?? 0;
+                const published = stats?.published ?? 0;
+                const progress = total ? (published / total) * 100 : 0;
 
                 return (
                   <article
@@ -350,7 +362,7 @@ export default function Campaigns() {
                       </span>
 
                       <span className="text-sm font-medium text-[#A2AEC2]">
-                        {total} {total === 1 ? "Post" : "Posts"}
+                        {stats ? total : "—"} {stats && total === 1 ? "Post" : "Posts"}
                       </span>
                     </div>
 
@@ -405,7 +417,7 @@ export default function Campaigns() {
                           </span>
 
                           <span className="font-medium text-[#E2E8F0]">
-                            {published} / {total} published
+                            {stats ? `${published} / ${total} published` : "—"}
                           </span>
                         </div>
 
@@ -414,6 +426,14 @@ export default function Campaigns() {
                             className="h-full rounded-full bg-white transition-all duration-300"
                             style={{ width: `${progress}%` }}
                           />
+                        </div>
+
+                        <div className="mt-2 flex min-h-4 flex-wrap gap-x-3 gap-y-1 text-xs text-[#8491A8]">
+                          {OTHER_STATUSES.filter((key) => stats?.[key]).map((key) => (
+                            <span key={key} className="capitalize">
+                              {key}: {stats[key]}
+                            </span>
+                          ))}
                         </div>
                       </div>
                     </button>

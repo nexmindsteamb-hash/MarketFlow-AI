@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   ChevronLeft,
@@ -44,6 +44,13 @@ const statusStyles = {
     badge: "bg-gray-500/15 text-gray-400",
     pill: "border-gray-500/30 bg-gray-500/10 text-gray-400",
   },
+};
+
+// Dots shown instead of post titles on phones
+const statusDots = {
+  scheduled: "bg-purple-400",
+  published: "bg-blue-400",
+  failed: "bg-red-400",
 };
 
 // Local YYYY-MM-DD key so posts always appear on the user's local calendar day
@@ -118,6 +125,16 @@ export default function ContentCalendar() {
   const [platformFilter, setPlatformFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
   const [selectedPostId, setSelectedPostId] = useState(null);
+
+  const [selectedDayKey, setSelectedDayKey] = useState(null); // used on phones
+  const inspectorRef = useRef(null);
+
+  // Below the xl breakpoint the details sit under the calendar, so bring them into view.
+  useEffect(() => {
+    if (selectedPostId && window.innerWidth < 1280) {
+      inspectorRef.current?.scrollIntoView?.({ behavior: "smooth", block: "nearest" });
+    }
+  }, [selectedPostId]);
 
   const fetchPosts = useCallback(async (isRefresh = false) => {
     try {
@@ -250,6 +267,8 @@ export default function ContentCalendar() {
     return cells;
   }, [currentMonth]);
 
+  const selectedDayPosts = postsByDay[selectedDayKey] || [];
+
   const monthLabel = currentMonth.toLocaleDateString("en-IN", {
     month: "long",
     year: "numeric",
@@ -282,25 +301,30 @@ export default function ContentCalendar() {
     },
   ];
 
-  const goPrevMonth = () =>
+  const goPrevMonth = () => {
+    setSelectedDayKey(null);
     setCurrentMonth(
       (prev) => new Date(prev.getFullYear(), prev.getMonth() - 1, 1)
     );
-  const goNextMonth = () =>
+  };
+  const goNextMonth = () => {
+    setSelectedDayKey(null);
     setCurrentMonth(
       (prev) => new Date(prev.getFullYear(), prev.getMonth() + 1, 1)
     );
+  };
   const goToday = () => {
+    setSelectedDayKey(null);
     const now = new Date();
     setCurrentMonth(new Date(now.getFullYear(), now.getMonth(), 1));
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       {/* Header */}
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h1 className="text-2xl font-bold text-white">Content Calendar</h1>
+          <h1 className="text-xl font-bold text-white sm:text-2xl">Content Calendar</h1>
           <p className="mt-1 text-sm text-[#8491A8]">
             Schedule, reschedule, publish, and track your approved social posts.
           </p>
@@ -351,13 +375,13 @@ export default function ContentCalendar() {
       )}
 
       {/* KPI Strip */}
-      <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         {stats.map((s) => {
           const Icon = s.icon;
           return (
             <div
               key={s.label}
-              className="rounded-xl border border-[#252B3A] bg-[#111722] p-4"
+              className="min-w-0 rounded-xl border border-[#252B3A] bg-[#111722] p-3 sm:p-4"
             >
               <div className="flex items-center justify-between">
                 <p className="text-xs text-[#8491A8]">{s.label}</p>
@@ -372,12 +396,12 @@ export default function ContentCalendar() {
       </div>
 
       {/* Main Layout: Calendar (8 cols) + Ready-to-Schedule Queue (4 cols) */}
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
+      <div className="grid grid-cols-1 gap-4 sm:gap-6 xl:grid-cols-12">
         {/* Calendar Card */}
-        <section className="overflow-hidden rounded-xl border border-[#252B3A] bg-[#111722] xl:col-span-8">
+        <section className="min-w-0 overflow-hidden rounded-xl border border-[#252B3A] bg-[#111722] xl:col-span-8">
           {/* Calendar Toolbar */}
-          <div className="flex flex-col gap-3 border-b border-[#252B3A] p-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-center gap-2">
+          <div className="flex flex-col gap-3 border-b border-[#252B3A] p-3 sm:p-4 lg:flex-row lg:items-center lg:justify-between">
+            <div className="flex items-center gap-1 sm:gap-2">
               <button
                 type="button"
                 onClick={goPrevMonth}
@@ -386,7 +410,7 @@ export default function ContentCalendar() {
               >
                 <ChevronLeft size={16} />
               </button>
-              <h2 className="min-w-[160px] text-center text-base font-semibold text-white">
+              <h2 className="min-w-0 flex-1 text-center text-sm sm:min-w-[160px] sm:flex-none sm:text-base font-semibold text-white">
                 {monthLabel}
               </h2>
               <button
@@ -406,11 +430,11 @@ export default function ContentCalendar() {
               </button>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center">
               <select
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
-                className="rounded-lg border border-[#252B3A] bg-[#0B0F17] px-3 py-1.5 text-xs text-white focus:border-[#3B82F6]/60 focus:outline-none"
+                className="rounded-lg border border-[#252B3A] bg-[#0B0F17] px-3 py-2 text-xs text-white focus:border-[#3B82F6]/60 focus:outline-none"
               >
                 <option value="all">All Statuses</option>
                 <option value="scheduled">Scheduled</option>
@@ -421,7 +445,7 @@ export default function ContentCalendar() {
               <select
                 value={platformFilter}
                 onChange={(e) => setPlatformFilter(e.target.value)}
-                className="rounded-lg border border-[#252B3A] bg-[#0B0F17] px-3 py-1.5 text-xs text-white focus:border-[#3B82F6]/60 focus:outline-none"
+                className="rounded-lg border border-[#252B3A] bg-[#0B0F17] px-3 py-2 text-xs text-white focus:border-[#3B82F6]/60 focus:outline-none"
               >
                 <option value="all">All Platforms</option>
                 <option value="instagram">Instagram</option>
@@ -436,7 +460,7 @@ export default function ContentCalendar() {
             {WEEKDAYS.map((day) => (
               <div
                 key={day}
-                className="px-2 py-2.5 text-center text-xs font-semibold text-[#71809A]"
+                className="py-2.5 text-center text-[11px] sm:px-2 sm:text-xs font-semibold text-[#71809A]"
               >
                 {day}
               </div>
@@ -445,7 +469,7 @@ export default function ContentCalendar() {
 
           {/* Calendar Grid */}
           {loading ? (
-            <div className="h-[480px] animate-pulse bg-[#111722]" />
+            <div className="h-80 sm:h-[480px] animate-pulse bg-[#111722]" />
           ) : (
             <div className="grid grid-cols-7">
               {calendarCells.map((cell) => {
@@ -453,11 +477,11 @@ export default function ContentCalendar() {
                 return (
                   <div
                     key={cell.key}
-                    className={`min-h-[104px] border-b border-r border-[#252B3A]/70 p-1.5 transition ${
+                    className={`relative min-h-[52px] min-w-0 border-b border-r border-[#252B3A]/70 p-0.5 transition sm:min-h-[104px] sm:p-1.5 ${
                       cell.inCurrentMonth ? "bg-[#111722]" : "bg-[#0B0F17]/60"
                     }`}
                   >
-                    <div className="mb-1 flex items-center justify-between px-1">
+                    <div className="mb-1 flex items-center justify-center sm:justify-start sm:px-1">
                       <span
                         className={`inline-flex h-6 w-6 items-center justify-center rounded-full text-xs font-medium ${
                           cell.isToday
@@ -471,7 +495,27 @@ export default function ContentCalendar() {
                       </span>
                     </div>
 
-                    <div className="space-y-1">
+                    {/* Phones: dots, and the whole cell opens that day's list */}
+                    {dayPosts.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setSelectedDayKey(cell.key)}
+                        aria-label={`${dayPosts.length} post(s) on ${cell.date.toDateString()}`}
+                        className={`absolute inset-0 flex items-end justify-center gap-0.5 pb-1.5 sm:hidden ${
+                          selectedDayKey === cell.key ? "ring-1 ring-inset ring-white" : ""
+                        }`}
+                      >
+                        {dayPosts.slice(0, 3).map((post) => (
+                          <span
+                            key={post._id}
+                            className={`h-1.5 w-1.5 rounded-full ${statusDots[post.status] || "bg-gray-400"}`}
+                          />
+                        ))}
+                        {dayPosts.length > 3 && <span className="text-[9px] leading-none text-[#A2AEC2]">+</span>}
+                      </button>
+                    )}
+
+                    <div className="hidden space-y-1 sm:block">
                       {dayPosts.slice(0, 3).map((post) => {
                         const style =
                           statusStyles[post.status] || statusStyles.scheduled;
@@ -509,13 +553,41 @@ export default function ContentCalendar() {
               })}
             </div>
           )}
+
+          {/* Phones: posts of the tapped day */}
+          {!loading && (
+            <div className="space-y-2 p-3 sm:hidden">
+              {selectedDayPosts.length === 0 ? (
+                <p className="text-center text-xs text-[#8491A8]">Tap a day with a dot to see its posts.</p>
+              ) : (
+                selectedDayPosts.map((post) => (
+                  <button
+                    key={post._id}
+                    type="button"
+                    onClick={() => setSelectedPostId(post._id)}
+                    className={`flex w-full items-center justify-between gap-3 rounded-lg border px-3 py-2.5 text-left text-xs ${
+                      (statusStyles[post.status] || statusStyles.scheduled).pill
+                    } ${selectedPostId === post._id ? "ring-1 ring-white" : ""}`}
+                  >
+                    <span className="min-w-0 truncate">
+                      {getCampaignName(post.campaign)} · {getPlatformName(post)}
+                    </span>
+                    <span className="shrink-0">{formatTime(getCalendarDate(post))}</span>
+                  </button>
+                ))
+              )}
+            </div>
+          )}
         </section>
 
         {/* Right Sidebar: Selected Post Inspector + Ready to Schedule Queue */}
-        <div className="space-y-6 xl:col-span-4">
+        <div className="grid min-w-0 grid-cols-1 content-start items-start gap-4 sm:gap-6 md:grid-cols-2 xl:col-span-4 xl:grid-cols-1">
           {/* Selected Calendar Post Details */}
           {selectedPost && (
-            <section className="space-y-4 rounded-xl border border-[#3B82F6]/40 bg-[#111722] p-5">
+            <section
+              ref={inspectorRef}
+              className="min-w-0 space-y-4 rounded-xl border border-[#3B82F6]/40 bg-[#111722] p-4 sm:p-5"
+            >
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   <h3 className="truncate text-base font-bold text-white">
@@ -552,19 +624,19 @@ export default function ContentCalendar() {
                 />
               )}
 
-              <p className="line-clamp-4 whitespace-pre-wrap text-xs leading-relaxed text-[#A2AEC2]">
+              <p className="line-clamp-4 whitespace-pre-wrap break-words text-xs leading-relaxed text-[#A2AEC2]">
                 {selectedPost.text}
               </p>
 
               <div className="space-y-1.5 border-t border-[#252B3A] pt-3 text-xs">
-                <p className="flex items-center justify-between text-[#8491A8]">
+                <p className="flex flex-wrap items-center justify-between gap-x-3 text-[#8491A8]">
                   <span>Account</span>
                   <span className="text-[#E2E8F0]">
                     {getAccountName(selectedPost.account)}
                   </span>
                 </p>
                 {getCalendarDate(selectedPost) && (
-                  <p className="flex items-center justify-between text-[#8491A8]">
+                  <p className="flex flex-wrap items-center justify-between gap-x-3 text-[#8491A8]">
                     <span className="inline-flex items-center gap-1">
                       <Clock size={12} />
                       {selectedPost.status === "published"
@@ -606,7 +678,7 @@ export default function ContentCalendar() {
           )}
 
           {/* Ready to Schedule Queue (Approved & Failed) */}
-          <section className="space-y-4 rounded-xl border border-[#252B3A] bg-[#111722] p-5">
+          <section className={`min-w-0 space-y-4 rounded-xl border border-[#252B3A] bg-[#111722] p-4 sm:p-5 ${selectedPost ? "" : "md:col-span-2 xl:col-span-1"}`}>
             <div className="flex items-center justify-between">
               <h2 className="text-base font-semibold text-white">
                 Ready to Schedule

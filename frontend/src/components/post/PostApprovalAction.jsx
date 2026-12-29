@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { CheckCircle, XCircle, RefreshCw } from "lucide-react";
 import { approvePost, cancelPost } from "../../services/postService";
 
@@ -26,6 +27,7 @@ export default function PostApprovalActions({
   approveLabel = "Approve",
   rejectLabel = "Reject",
 }) {
+  const navigate = useNavigate();
   const [acting, setActing] = useState(null); // "approve" | "cancel" | null
 
   if (!post || post.status !== "draft") return null;
@@ -50,6 +52,7 @@ export default function PostApprovalActions({
       const merged = mergeUpdatedPost(post, res.data);
       onUpdated?.(merged);
       onSuccess?.("Post approved and ready for scheduling or publishing.");
+      navigate("/dashboard/calendar");
     } catch (err) {
       onError?.(err.message || "Failed to approve post.");
     } finally {

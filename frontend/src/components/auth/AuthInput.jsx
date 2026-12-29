@@ -14,7 +14,7 @@ export default function AuthInput({
       {label && (
         <label
           htmlFor={name}
-          className="mb-2 block text-[15px] font-semibold text-[#DCE4F0]"
+          className="mb-1.5 block text-sm font-medium text-white"
         >
           {label}
         </label>
@@ -29,17 +29,13 @@ export default function AuthInput({
         onChange={onChange}
         required={required}
         aria-invalid={Boolean(error)}
-        className={`w-full rounded-xl border bg-[#191E2A] px-4 py-3 text-sm text-white outline-none transition placeholder:text-[#9CAFCB] focus:border-[#64748B] focus:ring-2 focus:ring-[#64748B]/20 ${
-          error
-            ? "border-red-500"
-            : "border-[#2B3448] hover:border-[#414D63]"
+        className={`w-full rounded-lg border bg-[#0B0F17] px-3.5 py-2 text-sm text-white outline-none transition placeholder:text-[#8491A8]/60 focus:border-[#3B82F6]/60 ${
+          error ? "border-red-500" : "border-[#252B3A]"
         }`}
       />
 
       {error && (
-        <p className="mt-1.5 text-xs text-red-400">
-          {error}
-        </p>
+        <p className="mt-1 text-xs text-red-400">{error}</p>
       )}
     </div>
   );

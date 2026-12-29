@@ -21,7 +21,8 @@ import EditCampaign from "./Pages/dashboard/EditCampaign";
 import Profile from "./Pages/dashboard/Profile";
 import PostDetails from "./Pages/dashboard/PostDetails";
 import ConnectSocialAccount from "./Pages/dashboard/ConnectSocialAccount";
-
+import AddCompanyContent from "./Pages/dashboard/AddCompanyContent";
+import GeneratedContentReview from "./components/GeneratedContent/GeneratedContentReview";
 import DashboardLayout from "./layouts/DashboardLayout";
 
 export default function App() {
@@ -52,7 +53,9 @@ export default function App() {
 
           <Route path="company-content" element={<CompanyData />}/>
           <Route path="company-content/:id" element={<CompanyDataDetails />} />
+          <Route path="company-content/add" element={<AddCompanyContent/>}/>
           <Route path="content-studio" element={<ContentStudio />} />
+          <Route path="generatedContent/review" element={<GeneratedContentReview/>}/>
           <Route path="campaigns" element={<Campaigns />} />
           <Route path="approvals" element={<Approvals />} />
           <Route path="approvals/:postId" element={<PostDetails />} />
