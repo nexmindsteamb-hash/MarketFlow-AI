@@ -9,7 +9,7 @@ import {
   rejectGeneratedContent,
   createPostFromContent,
 } from "../../services/generatedContentService";
-import { getSocialAccounts } from "../../services/socialAccountService";
+import { getSocialAccounts } from "../../services/socialService";
 
 const STATUSES = ["all", "draft", "approved", "rejected"];
 const statusStyles = {
@@ -87,7 +87,7 @@ function CreatePostModal({ item, accounts, onClose, onCreated }) {
   );
 }
 
-function ContentCard({ item, busy, onSave, onApprove, onReject, onCreatePost }) {
+function ContentCard({ item, isAdmin, busy, onSave, onApprove, onReject, onCreatePost }) {
   const [draft, setDraft] = useState(null); // null = not editing
 
   const startEdit = () =>
@@ -165,12 +165,14 @@ function ContentCard({ item, busy, onSave, onApprove, onReject, onCreatePost }) 
                 <button type="button" onClick={startEdit} disabled={busy} className={`${btn} bg-blue-500/10 text-blue-400`}>
                   Edit
                 </button>
-                <button type="button" onClick={() => onApprove(item._id)} disabled={busy} className={`${btn} bg-emerald-500/10 text-emerald-400`}>
-                  Approve
-                </button>
+                {isAdmin && (
+                  <button type="button" onClick={() => onApprove(item._id)} disabled={busy} className={`${btn} bg-emerald-500/10 text-emerald-400`}>
+                    Approve
+                  </button>
+                )}
               </>
             )}
-            {item.status !== "rejected" && (
+            {isAdmin && item.status !== "rejected" && (
               <button type="button" onClick={() => onReject(item._id)} disabled={busy} className={`${btn} bg-red-500/10 text-red-400`}>
                 Reject
               </button>
@@ -189,6 +191,8 @@ function ContentCard({ item, busy, onSave, onApprove, onReject, onCreatePost }) 
 
 export default function GeneratedContentReview() {
   const navigate = useNavigate();
+  // Saved by Login.jsx. This only hides buttons; the backend enforces the rule.
+  const isAdmin = JSON.parse(localStorage.getItem("user") || "{}").role === "admin";
   const [items, setItems] = useState([]);
   const [accounts, setAccounts] = useState([]);
   const [status, setStatus] = useState("all");
@@ -213,7 +217,7 @@ export default function GeneratedContentReview() {
   useEffect(() => {
     load();
     getSocialAccounts()
-      .then((res) => setAccounts(res?.data || []))
+      .then((list) => setAccounts(Array.isArray(list) ? list : []))
       .catch((err) => setError(err.message || "Unable to load social accounts."));
   }, [load]);
 
@@ -264,6 +268,10 @@ export default function GeneratedContentReview() {
         </button>
       </div>
 
+      {!isAdmin && (
+        <p className="mb-4 text-xs text-[#8491A8]">Only an admin can approve or reject content.</p>
+      )}
+
       {message && <p className="mb-4 text-sm text-emerald-400">{message}</p>}
       {error && <p className="mb-4 text-sm text-red-400">{error}</p>}
 
@@ -277,6 +285,7 @@ export default function GeneratedContentReview() {
             <ContentCard
               key={item._id}
               item={item}
+              isAdmin={isAdmin}
               busy={busyId === item._id}
               onSave={(id, fields) => run(id, () => editGeneratedContent(id, fields))}
               onApprove={(id) => run(id, () => approveGeneratedContent(id))}

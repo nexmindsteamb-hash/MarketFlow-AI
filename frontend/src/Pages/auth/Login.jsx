@@ -27,8 +27,8 @@ const Login = () => {
   const inputClass =
     "w-full rounded-lg border border-[#293244] bg-[#0C111B] px-4 py-3 text-sm text-white outline-none transition placeholder:text-[#647084] focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10";
 
+  // Handle input changes
   const handleChange = (e) => {
-<<<<<<< HEAD
     const { name, value } = e.target;
 
     setFormData((prev) => ({
@@ -36,80 +36,55 @@ const Login = () => {
       [name]: value,
     }));
 
-    setErrors((prev) => ({
-      ...prev,
-      [name]: "",
-    }));
+    setError("");
   };
 
-  // Client-side validation
+  // Validate form
   const validateForm = () => {
-    const newErrors = {};
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
     if (!formData.email.trim()) {
-      newErrors.email = "Email address is required";
-    } else if (!emailRegex.test(formData.email.trim())) {
-      newErrors.email = "Please enter a valid email address";
+      setError("Email address is required.");
+      return false;
+    }
+
+    if (!emailRegex.test(formData.email.trim())) {
+      setError("Please enter a valid email address.");
+      return false;
     }
 
     if (!formData.password) {
-      newErrors.password = "Password is required";
+      setError("Password is required.");
+      return false;
     }
 
-    setErrors(newErrors);
-
-    return Object.keys(newErrors).length === 0;
+    return true;
   };
 
-const handleSubmit = async (e) => {
-  e.preventDefault();
-
-  if (!validateForm()) {
-    return;
-  }
-
-  try {
-    setLoading(true);
-    setErrors({});
-
-    const data = await loginUser(formData);
-
-    // Store the authentication token
-    localStorage.setItem("token", data.token);
-
-    console.log("Login successful:", data.user);
-
-    // Redirect to Dashboard
-    navigate("/dashboard");
-
-  } catch (error) {
-    console.error("Login error:", error.message);
-
-    setErrors({
-      api: error.message || "Unable to login. Please try again.",
-=======
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.value,
->>>>>>> 0525987 (feat: update frontend analytics and generatedContent api integration)
-    });
-  };
-
+  // Handle login submission
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setError("");
+
+    if (!validateForm()) {
+      return;
+    }
 
     try {
       setLoading(true);
+      setError("");
 
-      const data = await loginUser(formData);
+      const data = await loginUser({
+        ...formData,
+        email: formData.email.trim(),
+      });
 
       localStorage.setItem("token", data.token);
       localStorage.setItem("user", JSON.stringify(data.user));
 
       navigate("/dashboard", { replace: true });
     } catch (err) {
+      console.error("Login error:", err);
+
       setError(
         err.response?.data?.message ||
           err.message ||
