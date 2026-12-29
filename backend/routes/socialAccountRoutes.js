@@ -1,4 +1,4 @@
-﻿const express = require("express");
+const express = require("express");
 const router = express.Router();
 
 const protect = require("../middleware/authMiddleware");
@@ -9,6 +9,7 @@ const {
   disconnectAccount,
 } = require("../controllers/socialAccountController");
 
+// All social account routes require a logged-in user (JWT token)
 router.use(protect);
 
 router.get("/", getAccounts);

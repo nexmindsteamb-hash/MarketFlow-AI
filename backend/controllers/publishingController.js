@@ -18,7 +18,7 @@ async function findUserPost(postId, userId) {
   });
 }
 
-// 1. PATCH /api/posts/:id/approve ΓÇö Approve a draft post before publishing
+// 1. PATCH /api/posts/:id/approve — Approve a draft post before publishing
 async function approvePost(req, res) {
   try {
     const userId = getUserId(req);
@@ -53,7 +53,7 @@ async function approvePost(req, res) {
   }
 }
 
-// 2. POST /api/posts/:id/publish ΓÇö Publish immediately (Real or Test/Simulation Mode)
+// 2. POST /api/posts/:id/publish — Publish immediately (Real or Test/Simulation Mode)
 async function publishPostNow(req, res) {
   try {
     const userId = getUserId(req);
@@ -112,7 +112,7 @@ async function publishPostNow(req, res) {
   }
 }
 
-// 3. PATCH /api/posts/:id/schedule ΓÇö Schedule an approved/failed post for the future
+// 3. PATCH /api/posts/:id/schedule — Schedule an approved/failed post for the future
 async function schedulePost(req, res) {
   try {
     const userId = getUserId(req);
@@ -161,7 +161,7 @@ async function schedulePost(req, res) {
   }
 }
 
-// 4. PATCH /api/posts/:id/reschedule ΓÇö Change time of an already scheduled post
+// 4. PATCH /api/posts/:id/reschedule — Change time of an already scheduled post
 async function reschedulePost(req, res) {
   try {
     const userId = getUserId(req);
@@ -213,7 +213,7 @@ async function reschedulePost(req, res) {
   }
 }
 
-// 5. PATCH /api/posts/:id/cancel ΓÇö Cancel a draft, approved, or scheduled post
+// 5. PATCH /api/posts/:id/cancel — Cancel a draft, approved, or scheduled post
 async function cancelPost(req, res) {
   try {
     const userId = getUserId(req);
@@ -248,7 +248,7 @@ async function cancelPost(req, res) {
   }
 }
 
-// 6. GET /api/posts/:id/history ΓÇö Track publishing status & history
+// 6. GET /api/posts/:id/history — Track publishing status & history
 async function getPostHistory(req, res) {
   try {
     const userId = getUserId(req);

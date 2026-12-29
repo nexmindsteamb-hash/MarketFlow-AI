@@ -1,4 +1,4 @@
-﻿const express = require("express");
+const express = require("express");
 const router = express.Router();
 
 const protect = require("../middleware/authMiddleware");
@@ -15,7 +15,7 @@ router.use(protect);
 
 router.patch("/:id/approve", approvePost);
 router.post("/:id/publish", publishPostNow);
-router.post("/:id/schedule", schedulePost);
+router.patch("/:id/schedule", schedulePost);
 router.patch("/:id/reschedule", reschedulePost);
 router.patch("/:id/cancel", cancelPost);
 router.get("/:id/history", getPostHistory);

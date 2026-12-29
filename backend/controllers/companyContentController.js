@@ -124,7 +124,40 @@ const rejectCompanyContent = async (req, res) => {
   }
 };
 
+// POST: Import extracted items (admin). Body: { items: [{ type, title, text, sourceUrl, imageRefs? }] }
+// New items arrive as "pending" and must be approved before they can be used for generation.
+const importCompanyContent = async (req, res) => {
+  try {
+    const items = Array.isArray(req.body?.items) ? req.body.items : [];
+    if (items.length === 0) {
+      return res.status(400).json({ success: false, message: "items must be a non-empty array." });
+    }
+
+    const summary = { created: 0, updated: 0, unchanged: 0, failed: [] };
+    for (const item of items) {
+      try {
+        const { action } = await CompanyContent.upsertFromExtraction({
+          type: item.type,
+          title: item.title,
+          text: item.text,
+          sourceUrl: item.sourceUrl,
+          imageRefs: item.imageRefs,
+          sourceName: item.sourceName,
+        });
+        summary[action] += 1;
+      } catch (err) {
+        summary.failed.push({ title: item?.title || "(no title)", error: err.message });
+      }
+    }
+
+    return res.status(200).json({ success: true, data: summary });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: "Failed to import company content." });
+  }
+};
+
 module.exports = {
+  importCompanyContent,
   getCompanyContents,
   getCompanyContentById,
   approveCompanyContent,
