@@ -6,12 +6,12 @@ import {
   Send,
   Clock,
   RefreshCw,
-  CheckCircle,
 } from "lucide-react";
 
 import StatCard from "../../components/dashboard/StatCard";
 import { getCampaigns } from "../../services/campaignService";
 import { getPosts } from "../../services/postService";
+import { getGeneratedContent } from "../../services/generatedContentService";
 
 // Handles both direct arrays and common API response structures.
 const extractList = (response) => {
@@ -35,6 +35,7 @@ export default function Dashboard() {
   const [posts, setPosts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [approvedCount, setApprovedCount] = useState(null); // null = not available
 
   const fetchDashboardData = useCallback(async () => {
     try {
@@ -58,6 +59,16 @@ export default function Dashboard() {
   useEffect(() => {
     fetchDashboardData();
   }, [fetchDashboardData]);
+
+  // Loaded separately, so the rest of the dashboard still works if this fails.
+  useEffect(() => {
+    getGeneratedContent("approved")
+      .then((list) => setApprovedCount(Array.isArray(list) ? list.length : 0))
+      .catch((err) => {
+        console.error("Approved content count failed:", err.message);
+        setApprovedCount(null);
+      });
+  }, []);
 
   // Active campaigns
   const activeCampaigns = campaigns
@@ -84,16 +95,16 @@ export default function Dashboard() {
       title: "Total Campaigns",
       value: loading ? "..." : campaigns.length,
       change: null,
-      description: "All created campaigns",
+      // description: "All created campaigns",
       icon: Megaphone,
       iconColor: "text-blue-400",
       iconBg: "bg-blue-500/10",
     },
     {
-      title: "Generated Content",
-      value: loading ? "..." : 0,
+      title: "Approved AI Content",
+      value: loading ? "..." : (approvedCount ?? "—"),
       change: null,
-      description: "Total created posts",
+      // description: "Approved AI content",
       icon: FileText,
       iconColor: "text-purple-400",
       iconBg: "bg-purple-500/10",
@@ -102,7 +113,7 @@ export default function Dashboard() {
       title: "Published Posts",
       value: loading ? "..." : publishedPosts.length,
       change: null,
-      description: "Successfully published posts",
+      // description: "Successfully published posts",
       icon: Send,
       iconColor: "text-emerald-400",
       iconBg: "bg-emerald-500/10",
@@ -111,7 +122,7 @@ export default function Dashboard() {
       title: "Draft Posts",
       value: loading ? "..." : draftPosts.length,
       change: null,
-      description: "Posts saved as drafts",
+      // description: "Posts saved as drafts",
       icon: Clock,
       iconColor: "text-amber-400",
       iconBg: "bg-amber-500/10",
@@ -142,7 +153,7 @@ export default function Dashboard() {
           </p>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {statistics.map((stat) => (
             <StatCard key={stat.title} {...stat} />
           ))}

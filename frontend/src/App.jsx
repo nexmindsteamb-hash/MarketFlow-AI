@@ -25,6 +25,11 @@ import AddCompanyContent from "./Pages/dashboard/AddCompanyContent";
 import GeneratedContentReview from "./components/GeneratedContent/GeneratedContentReview";
 import DashboardLayout from "./layouts/DashboardLayout";
 
+function AdminRoute({ children }) {
+  const user = JSON.parse(localStorage.getItem("user") || "{}");
+  return user.role === "admin" ? children : <Navigate to="/dashboard/company-content" replace />;
+}
+
 export default function App() {
   useEffect(() => {
     axios
@@ -53,7 +58,7 @@ export default function App() {
 
           <Route path="company-content" element={<CompanyData />}/>
           <Route path="company-content/:id" element={<CompanyDataDetails />} />
-          <Route path="company-content/add" element={<AddCompanyContent/>}/>
+          <Route path="company-content/add" element={<AdminRoute><AddCompanyContent /></AdminRoute>} />
           <Route path="content-studio" element={<ContentStudio />} />
           <Route path="generatedContent/review" element={<GeneratedContentReview/>}/>
           <Route path="campaigns" element={<Campaigns />} />

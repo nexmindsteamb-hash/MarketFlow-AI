@@ -348,9 +348,9 @@ export default function ContentStudio() {
         </div>
       )}
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.1fr_0.9fr]">
         {/* STEP 1: Select Campaign -> Auto-load Content -> Generate */}
-        <section className="space-y-4 rounded-xl border border-[#252B3A] bg-[#111722] p-5 lg:col-span-5">
+        <section className="space-y-4 rounded-xl border border-[#252B3A] bg-[#111722] p-5">
           <h3 className="text-sm font-semibold text-[#8491A8]">
             Generate Content
           </h3>
@@ -513,7 +513,7 @@ export default function ContentStudio() {
         </section>
 
         {/* Right Panel: Review + Account + Images + Save */}
-        <section className="rounded-xl border border-[#252B3A] bg-[#111722] p-5 lg:col-span-7">
+        <section className="rounded-xl border border-[#252B3A] bg-[#111722] p-5">
           {!item ? (
             <div className="py-20 text-center text-sm text-[#8491A8]">
               <Sparkles size={26} className="mx-auto mb-3 text-purple-400" />

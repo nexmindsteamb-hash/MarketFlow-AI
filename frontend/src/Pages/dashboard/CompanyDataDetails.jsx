@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import {
@@ -14,6 +13,8 @@ import CompanyContentActions from "../../components/companyData/CompanyContentAc
 
 export default function CompanyDataDetails() {
   const { id } = useParams();
+  // Saved by Login.jsx. This only controls what is shown.
+  const isAdmin = JSON.parse(localStorage.getItem("user") || "{}").role === "admin";
 
   const [content, setContent] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -206,8 +207,14 @@ export default function CompanyDataDetails() {
             </div>
           </div>
 
-          {/* Approval Actions */}
-          {content.status === "pending" && (
+          {/* Approval actions for admins, a notice for editors */}
+          {content.status === "pending" && !isAdmin && (
+            <p className="rounded-xl border border-amber-500/20 bg-amber-500/10 p-4 text-sm text-amber-400">
+              You cannot use this content until an admin approves it.
+            </p>
+          )}
+
+          {content.status === "pending" && isAdmin && (
             <div className="rounded-xl border border-[#252B3A] bg-[#0C0F17] p-5">
               <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <div>

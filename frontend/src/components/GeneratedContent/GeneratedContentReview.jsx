@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { RefreshCw, X } from "lucide-react";
+import { RefreshCw, X, AlertTriangle, Lock, Pencil, Check, Send } from "lucide-react";
 
 import {
   getGeneratedContent,
@@ -21,6 +21,7 @@ const statusStyles = {
 const inputCls =
   "w-full rounded-lg border border-[#252B3A] bg-[#0B0F17] px-3.5 py-2.5 text-sm text-white focus:border-[#3B82F6]/60 focus:outline-none";
 const btn = "rounded-lg px-3 py-2 text-xs font-semibold transition disabled:opacity-50";
+const iconBtn = `inline-flex items-center justify-center gap-1.5 ${btn}`;
 
 function CreatePostModal({ item, accounts, onClose, onCreated }) {
   const [accountId, setAccountId] = useState("");
@@ -89,6 +90,8 @@ function CreatePostModal({ item, accounts, onClose, onCreated }) {
 
 function ContentCard({ item, isAdmin, busy, onSave, onApprove, onReject, onCreatePost }) {
   const [draft, setDraft] = useState(null); // null = not editing
+  const warnings = item.unsupportedClaims || [];
+  const hashtags = item.hashtags || [];
 
   const startEdit = () =>
     setDraft({
@@ -113,79 +116,107 @@ function ContentCard({ item, isAdmin, busy, onSave, onApprove, onReject, onCreat
   });
 
   return (
-    <div className="space-y-3 rounded-xl border border-[#252B3A] bg-[#111722] p-5">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <h3 className="font-semibold text-white">{item.campaign?.name || "Campaign"}</h3>
-          <p className="mt-1 text-xs capitalize text-[#8491A8]">
-            {item.platform} · version {item.version}
-            {item.sourceContent?.title ? ` · ${item.sourceContent.title}` : ""}
-          </p>
+    <article className="flex h-full min-w-0 flex-col overflow-hidden rounded-xl border border-[#252B3A] bg-[#111722] transition hover:border-white/30">
+      {/* Header */}
+      <header className="flex items-start justify-between gap-3 p-4 sm:p-5">
+        <div className="min-w-0">
+          <h3 className="truncate text-base font-semibold text-white">{item.campaign?.name || "Campaign"}</h3>
+          <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-[#8491A8]">
+            <span className="rounded-md bg-[#1B2637] px-2 py-1 capitalize text-[#A2AEC2]">{item.platform}</span>
+            <span>Version {item.version}</span>
+          </div>
+          {item.sourceContent?.title && (
+            <p className="mt-2 truncate text-xs text-[#71809A]" title={item.sourceContent.title}>
+              Source: {item.sourceContent.title}
+            </p>
+          )}
         </div>
-        <span className={`rounded-full px-3 py-1 text-xs capitalize ${statusStyles[item.status] || ""}`}>
+        <span className={`shrink-0 rounded-full px-3 py-1 text-xs font-medium capitalize ${statusStyles[item.status] || ""}`}>
           {item.status}
         </span>
-      </div>
+      </header>
 
-      {draft ? (
-        <div className="space-y-2">
-          <textarea rows={5} placeholder="Caption" {...field("caption")} />
-          <input placeholder="Call to action" {...field("cta")} />
-          <input placeholder="#hashtags" {...field("hashtags")} />
-          <textarea rows={2} placeholder="Description" {...field("description")} />
-        </div>
-      ) : (
-        <div className="space-y-2 text-sm text-[#A2AEC2]">
-          <p className="whitespace-pre-wrap">{item.caption}</p>
-          {item.cta && <p className="text-white">{item.cta}</p>}
-          <p className="text-blue-400">{(item.hashtags || []).join(" ")}</p>
-        </div>
-      )}
-
-      {item.unsupportedClaims?.length > 0 && (
-        <p className="text-xs text-amber-400">
-          Check these claims: {item.unsupportedClaims.join("; ")}
-        </p>
-      )}
-
-      <div className="flex flex-wrap gap-2 border-t border-[#252B3A] pt-3">
+      {/* Post content only */}
+      <div className="flex-1 px-4 pb-4 sm:px-5">
         {draft ? (
-          <>
-            <button type="button" onClick={save} disabled={busy} className={`${btn} bg-white text-[#090A0E]`}>
-              Save changes
-            </button>
-            <button type="button" onClick={() => setDraft(null)} disabled={busy} className={`${btn} text-[#8491A8]`}>
-              Cancel
-            </button>
-          </>
+          <div className="space-y-2">
+            <textarea rows={5} placeholder="Caption" {...field("caption")} />
+            <input placeholder="Call to action" {...field("cta")} />
+            <input placeholder="#hashtags" {...field("hashtags")} />
+            <textarea rows={2} placeholder="Description" {...field("description")} />
+          </div>
         ) : (
-          <>
-            {item.status !== "approved" && (
-              <>
-                <button type="button" onClick={startEdit} disabled={busy} className={`${btn} bg-blue-500/10 text-blue-400`}>
-                  Edit
-                </button>
-                {isAdmin && (
-                  <button type="button" onClick={() => onApprove(item._id)} disabled={busy} className={`${btn} bg-emerald-500/10 text-emerald-400`}>
-                    Approve
-                  </button>
-                )}
-              </>
-            )}
-            {isAdmin && item.status !== "rejected" && (
-              <button type="button" onClick={() => onReject(item._id)} disabled={busy} className={`${btn} bg-red-500/10 text-red-400`}>
-                Reject
-              </button>
-            )}
-            {item.status === "approved" && (
-              <button type="button" onClick={() => onCreatePost(item)} disabled={busy} className={`${btn} bg-white text-[#090A0E]`}>
-                Create Post
-              </button>
-            )}
-          </>
+          <div className="space-y-3 rounded-lg border border-[#252B3A] bg-[#0B0F17] p-4 text-sm leading-6">
+            <p className="whitespace-pre-wrap break-words text-[#D5DCE8]">
+              {item.caption}
+            </p>
+            {item.cta && <p className="font-medium text-white">{item.cta}</p>}
+            {hashtags.length > 0 && <p className="break-words text-xs text-blue-400">{hashtags.join(" ")}</p>}
+          </div>
         )}
       </div>
-    </div>
+
+      {/* Warnings, kept apart from the content */}
+      {warnings.length > 0 && (
+        <aside className="border-t border-amber-500/20 bg-amber-500/5 px-4 py-3 sm:px-5">
+          <p className="flex items-center gap-2 text-xs font-semibold text-amber-400">
+            <AlertTriangle size={14} />
+            Warnings ({warnings.length}) · not part of the post
+          </p>
+          <ul className="mt-1.5 list-disc space-y-1 pl-9 text-xs text-amber-200/80">
+            {warnings.map((warning, index) => (
+              <li key={index}>{warning}</li>
+            ))}
+          </ul>
+        </aside>
+      )}
+
+      {/* Actions */}
+      <footer className="flex min-h-[61px] flex-wrap items-center justify-between gap-3 border-t border-[#252B3A] px-4 py-3 sm:px-5">
+        {!isAdmin && item.status === "draft" && !draft && (
+          <p className="flex min-w-0 flex-1 basis-52 items-start gap-2 text-xs leading-5 text-[#8491A8]">
+            <Lock size={14} className="mt-0.5 shrink-0" />
+            You can't create a post using this content until an admin approves it.
+          </p>
+        )}
+
+        <div className="ml-auto flex flex-wrap justify-end gap-2">
+          {draft ? (
+            <>
+              <button type="button" onClick={() => setDraft(null)} disabled={busy} className={`${btn} text-[#8491A8] hover:text-white`}>
+                Cancel
+              </button>
+              <button type="button" onClick={save} disabled={busy} className={`${btn} bg-white text-[#090A0E] hover:bg-neutral-200`}>
+                Save changes
+              </button>
+            </>
+          ) : (
+            <>
+              {isAdmin && item.status !== "rejected" && (
+                <button type="button" onClick={() => onReject(item._id)} disabled={busy} className={`${iconBtn} bg-red-500/10 text-red-400 hover:bg-red-500/20`}>
+                  <X size={14} /> Reject
+                </button>
+              )}
+              {item.status !== "approved" && (
+                <button type="button" onClick={startEdit} disabled={busy} className={`${iconBtn} bg-blue-500/10 text-blue-400 hover:bg-blue-500/20`}>
+                  <Pencil size={14} /> Edit
+                </button>
+              )}
+              {isAdmin && item.status !== "approved" && (
+                <button type="button" onClick={() => onApprove(item._id)} disabled={busy} className={`${iconBtn} bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20`}>
+                  <Check size={14} /> Approve
+                </button>
+              )}
+              {item.status === "approved" && (
+                <button type="button" onClick={() => onCreatePost(item)} disabled={busy} className={`${iconBtn} bg-white text-[#090A0E] hover:bg-neutral-200`}>
+                  <Send size={14} /> Create Post
+                </button>
+              )}
+            </>
+          )}
+        </div>
+      </footer>
+    </article>
   );
 }
 
@@ -267,10 +298,6 @@ export default function GeneratedContentReview() {
           <RefreshCw size={14} className={loading ? "animate-spin" : ""} />
         </button>
       </div>
-
-      {!isAdmin && (
-        <p className="mb-4 text-xs text-[#8491A8]">Only an admin can approve or reject content.</p>
-      )}
 
       {message && <p className="mb-4 text-sm text-emerald-400">{message}</p>}
       {error && <p className="mb-4 text-sm text-red-400">{error}</p>}

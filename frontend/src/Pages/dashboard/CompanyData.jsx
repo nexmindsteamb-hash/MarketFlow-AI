@@ -1,4 +1,3 @@
-
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -24,6 +23,8 @@ const filters = [
 
 export default function CompanyData() {
   const navigate = useNavigate();
+  // Saved by Login.jsx. This only controls what is shown.
+  const isAdmin = JSON.parse(localStorage.getItem("user") || "{}").role === "admin";
 
   const [contents, setContents] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -178,15 +179,23 @@ export default function CompanyData() {
           View Details <span className="ml-1">→</span>
         </button>
 
-        {/* Approval Actions */}
-        <CompanyContentActions
-          contentId={item._id}
-          status={item.status}
-          variant="compact"
-          onStatusChange={(newStatus) =>
-            handleStatusChange(item._id, newStatus)
-          }
-        />
+        {/* Approval actions for admins, a notice for editors */}
+        {isAdmin ? (
+          <CompanyContentActions
+            contentId={item._id}
+            status={item.status}
+            variant="compact"
+            onStatusChange={(newStatus) =>
+              handleStatusChange(item._id, newStatus)
+            }
+          />
+        ) : (
+          item.status === "pending" && (
+            <p className="w-full rounded-lg border border-amber-500/20 bg-amber-500/10 px-3 py-2 text-xs text-amber-400">
+              You cannot use this content until an admin approves it.
+            </p>
+          )
+        )}
       </div>
     </div>
   );
@@ -210,17 +219,19 @@ export default function CompanyData() {
         {/* Header Actions */}
         <div className="flex flex-wrap items-center gap-3">
 
-          {/* Navigate to separate Add Information page */}
-          <button
-            type="button"
-            onClick={() =>
-              navigate("/dashboard/company-content/add")
-            }
-            className="flex items-center justify-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-[#090A0E] transition-all duration-200 ease-in-out hover:bg-[#D1D5DB] hover:shadow-lg hover:shadow-white/10 active:scale-[0.98]"
-          >
-            <Plus size={16} />
-            Add Information
-          </button>
+          {/* Navigate to separate Add Information page (admins only) */}
+          {isAdmin && (
+            <button
+              type="button"
+              onClick={() =>
+                navigate("/dashboard/company-content/add")
+              }
+              className="flex items-center justify-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-[#090A0E] transition-all duration-200 ease-in-out hover:bg-[#D1D5DB] hover:shadow-lg hover:shadow-white/10 active:scale-[0.98]"
+            >
+              <Plus size={16} />
+              Add Information
+            </button>
+          )}
 
           {/* Refresh */}
           <button
